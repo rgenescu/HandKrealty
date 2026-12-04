@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { MAX_QUESTION_LENGTH } from '../../src/askInput.js';
 import { createBot, type Bot } from '../../src/bot.js';
 import { BotError } from '../../src/botError.js';
-import { readBotConfig } from '../../src/config.js';
+import { readBotConfig, readPort } from '../../src/config.js';
 import type { ChatRequest } from '../../src/ollamaChat.js';
 import type { PrivacyMode } from '../../src/roleContext.js';
 import { loadSourceOfTruth } from '../../src/sourceOfTruth.js';
@@ -86,5 +86,11 @@ test.describe('config from env', () => {
 
   test('BOT_MODEL picks the model', () => {
     expect(readBotConfig({ BOT_MODEL: 'qwen3:8b' }).model).toBe('qwen3:8b');
+  });
+
+  test('PORT defaults to 3000 and must be a valid port', () => {
+    expect(readPort({})).toBe(3000);
+    expect(readPort({ PORT: '4100' })).toBe(4100);
+    expect(() => readPort({ PORT: 'eighty' })).toThrow('PORT must be a whole number from 1 to 65535, got "eighty"');
   });
 });
