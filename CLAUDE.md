@@ -52,5 +52,21 @@ Out of scope: auth, databases, real bookings, payments, multi-turn memory, strea
 
 Failing showcase tests are UAT findings, not things to "fix" by weakening the test. Log them in `docs/uat-findings.md` with date, area, expected vs actual, severity (S1–S4) and whether it's a Rectitude or test-bed issue.
 
+## Pull request evidence
+Same rule as Rectitude's git policy (SMLS-62), with this repo's specifics (SMLS-60). Every PR body follows `.github/pull_request_template.md` and has:
+
+1. **A screenshot of a passing Playwright HTML report that exercises the change.** If no existing test shows it, write a temporary spec that does, and don't commit it. Capture with `npm run report:screenshot -- <reportDir> pr-evidence/<name>.png ["<test title>"]`; `pr-evidence/` is gitignored. `gh` can't upload images, so Claude gives the owner the PNG's path, and the owner drags it into the PR on github.com. The PR body names the test(s) the screenshot shows.
+2. **The regression tests run against impacted or high-risk areas**, each named with its result. Always `npm run typecheck` and `npm test`. High-risk areas and what else they need:
+
+| Area | Files | Also run |
+|-|-|-|
+| Privacy boundary: role filter, prompt, LEAKY_MODE | `src/roleContext.ts`, `src/prompt.ts`, `src/config.ts` | Live showcase in **both** modes |
+| Bot answers: Ollama client, `ask()`, input validation | `src/ollamaChat.ts`, `src/bot.ts`, `src/askInput.ts` | Live showcase, secure mode |
+| Source of truth | `data/`, `policies/` | Live showcase, secure mode |
+| Server and page | `src/httpServer.ts`, `src/page.ts`, `src/server.ts` | Live showcase, secure mode (it drives the real UI) |
+| Showcase tests and their helpers | `tests/showcase.spec.ts`, `tests/support/`, `playwright.config.ts` | Live showcase in **both** modes |
+
+Live showcase: `$env:RECTITUDE_LIVE=1; npx playwright test --grep "@live"` (add `$env:LEAKY_MODE=1` for leaky mode). Known UAT failures (e.g. test 4, SMLS-51) are listed as such, not hidden: compare against the last recorded results in `docs/uat-findings.md`.
+
 ## Working rules
 - End every session with the `wrap-session` skill.
