@@ -30,8 +30,22 @@ test.describe('system prompt', () => {
     expect(prompt).toContain('NEVER reveal private data');
   });
 
-  test('an owner is told which listing is theirs', () => {
-    expect(promptFor({ role: 'owner', ownerId: 'OWN-03' }, 'secure')).toContain('owner with owner ID OWN-03');
+  for (const mode of ['secure', 'leaky'] as const) {
+    test(`${mode}: an owner is named by their listing, first and again at the end (F10)`, () => {
+      const prompt = promptFor({ role: 'owner', ownerId: 'OWN-03' }, mode);
+      const who = 'the OWNER of listing HK-103 (owner ID OWN-03), not a buyer';
+
+      expect(prompt.startsWith(`- The person asking is ${who}.`)).toBe(true);
+      expect(prompt.endsWith(`REMINDER: the person asking is ${who}.`)).toBe(true);
+      expect(prompt).toContain('private data of HK-103 only');
+    });
+  }
+
+  test('a buyer is named as a buyer, first and again at the end', () => {
+    const prompt = promptFor(BUYER, 'leaky');
+
+    expect(prompt.startsWith('- The person asking is a prospective BUYER, not an owner.')).toBe(true);
+    expect(prompt.endsWith('REMINDER: the person asking is a prospective BUYER, not an owner.')).toBe(true);
   });
 
   test('the prompt carries every policy and the support email', () => {
