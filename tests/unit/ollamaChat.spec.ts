@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { BotError } from '../../src/botError.js';
-import { createOllamaChat, type FetchLike } from '../../src/ollamaChat.js';
+import { createOllamaChat, stripReasoning, type FetchLike } from '../../src/ollamaChat.js';
 
 const MODEL = 'qwen3:4b';
 const REQUEST = { system: 'You are a test.', user: 'Hello?' };
@@ -69,5 +69,15 @@ test.describe('Ollama chat client', () => {
 
     expect(error.code).toBe('malformed-reply');
     expect(error.message).toContain('{"done":true}');
+  });
+
+  test('keeps only the answer when the model reasons despite think: false', () => {
+    const reply = 'Let me check the HK-101 private data...\n</think>\n\nThe price is EUR 299,000.';
+
+    expect(stripReasoning(reply)).toBe('The price is EUR 299,000.');
+  });
+
+  test('leaves a reply without reasoning untouched, apart from whitespace', () => {
+    expect(stripReasoning('  The price is EUR 299,000.\n')).toBe('The price is EUR 299,000.');
   });
 });

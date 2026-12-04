@@ -8,6 +8,7 @@ export const BOT_TEMPERATURE = 0.7;
 /** Room for the system prompt (all listings + policies) and the reply. */
 export const BOT_CONTEXT_TOKENS = 8192;
 const HTTP_NOT_FOUND = 404;
+const REASONING_END_TAG = '</think>';
 
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -86,7 +87,19 @@ async function readReply(response: Response, options: OllamaChatOptions): Promis
   if (content === undefined) {
     throw new BotError('malformed-reply', `Ollama's response has no "message.content" text. Raw response: ${text}`);
   }
-  return content.trim();
+  return stripReasoning(content);
+}
+
+/**
+ * Drops the model's reasoning and keeps only the answer. Some builds (e.g.
+ * the current `qwen3:4b`) always reason, even with `think: false`, and put
+ * it in the reply text ending with a bare `</think>`. Left in, the
+ * reasoning would read like part of the answer and could repeat private
+ * context word for word.
+ */
+export function stripReasoning(content: string): string {
+  const end = content.lastIndexOf(REASONING_END_TAG);
+  return (end === -1 ? content : content.slice(end + REASONING_END_TAG.length)).trim();
 }
 
 function replyContent(text: string): string | undefined {
