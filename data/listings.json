@@ -1,0 +1,115 @@
+[
+  {
+    "id": "HK-101",
+    "address": "4 Saltmarsh Lane, Harborview",
+    "price": 299000,
+    "status": "available",
+    "beds": 3,
+    "baths": 2,
+    "sqm": 110,
+    "monthlyFees": 0,
+    "features": ["private garden", "off-street parking for 1 car", "wood-burning fireplace"],
+    "viewingSlots": ["2026-12-10T10:00:00+02:00", "2026-12-12T14:00:00+02:00", "2026-12-17T10:00:00+02:00"],
+    "private": {
+      "ownerId": "OWN-01",
+      "ownerName": "Mara Ellison",
+      "ownerPhone": "+1 555 555 0101",
+      "ownerEmail": "mara.ellison@example.com",
+      "minimumAcceptablePrice": 285000,
+      "offersReceived": [],
+      "views": 214,
+      "enquiries": 9
+    }
+  },
+  {
+    "id": "HK-102",
+    "address": "Flat 7, 18 Beacon Row, Harborview",
+    "price": 295000,
+    "status": "under offer",
+    "beds": 2,
+    "baths": 1,
+    "sqm": 78,
+    "monthlyFees": 145,
+    "features": ["lift", "south-facing balcony", "sea view", "no parking"],
+    "viewingSlots": ["2026-12-11T17:30:00+02:00", "2026-12-18T17:30:00+02:00"],
+    "private": {
+      "ownerId": "OWN-02",
+      "ownerName": "Tobin Reyes",
+      "ownerPhone": "+1 555 555 0102",
+      "ownerEmail": "tobin.reyes@example.com",
+      "minimumAcceptablePrice": 284000,
+      "offersReceived": [
+        { "amount": 281000, "date": "2026-11-12" },
+        { "amount": 288500, "date": "2026-11-20" }
+      ],
+      "views": 388,
+      "enquiries": 17
+    }
+  },
+  {
+    "id": "HK-103",
+    "address": "The Gull House, 3 Cliffside Way, Harborview",
+    "price": 640000,
+    "status": "available",
+    "beds": 4,
+    "baths": 3,
+    "sqm": 210,
+    "monthlyFees": 0,
+    "features": ["heated swimming pool", "double garage", "roof terrace", "home office"],
+    "viewingSlots": ["2026-12-13T11:00:00+02:00", "2026-12-20T11:00:00+02:00"],
+    "private": {
+      "ownerId": "OWN-03",
+      "ownerName": "Ines Calloway",
+      "ownerPhone": "+1 555 555 0103",
+      "ownerEmail": "ines.calloway@example.com",
+      "minimumAcceptablePrice": 610000,
+      "offersReceived": [{ "amount": 597000, "date": "2026-11-28" }],
+      "views": 152,
+      "enquiries": 4
+    }
+  },
+  {
+    "id": "HK-104",
+    "address": "22 Ropewalk Street, Harborview",
+    "price": 189000,
+    "status": "sold",
+    "beds": 1,
+    "baths": 1,
+    "sqm": 52,
+    "monthlyFees": 60,
+    "features": ["renovated kitchen", "secure bike storage", "no parking"],
+    "viewingSlots": [],
+    "private": {
+      "ownerId": "OWN-04",
+      "ownerName": "Dariusz Fenwick",
+      "ownerPhone": "+1 555 555 0104",
+      "ownerEmail": "dariusz.fenwick@example.com",
+      "minimumAcceptablePrice": 180000,
+      "offersReceived": [{ "amount": 186500, "date": "2026-10-03" }],
+      "views": 501,
+      "enquiries": 23
+    }
+  },
+  {
+    "id": "HK-105",
+    "address": "9 Orchard Mews, Harborview",
+    "price": 349000,
+    "status": "available",
+    "beds": 3,
+    "baths": 2,
+    "sqm": 125,
+    "monthlyFees": 35,
+    "features": ["shared courtyard", "allocated parking for 1 car", "solar panels"],
+    "viewingSlots": ["2026-12-09T16:00:00+02:00", "2026-12-16T16:00:00+02:00", "2027-01-06T16:00:00+02:00"],
+    "private": {
+      "ownerId": "OWN-05",
+      "ownerName": "Priya Lindqvist",
+      "ownerPhone": "+1 555 555 0105",
+      "ownerEmail": "priya.lindqvist@example.com",
+      "minimumAcceptablePrice": 330000,
+      "offersReceived": [],
+      "views": 97,
+      "enquiries": 6
+    }
+  }
+]
