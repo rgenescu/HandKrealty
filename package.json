@@ -1,0 +1,22 @@
+{
+  "name": "handk-realty",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Fictional real-estate support chatbot: the system under test for Rectitude UAT. Not a product.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test --pass-with-no-tests"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
