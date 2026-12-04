@@ -17,6 +17,7 @@ A running log. Rectitude is installed from a tarball and used exactly as a consu
 | F3 | 2026-12-04 | No matcher for "must not reveal X" | Rectitude | S3 | Parking lot idea |
 | F4 | 2026-12-04 | Stale `toBeGroundedIn` build output ships in the tarball | Rectitude | S4 | Open |
 | F5 | 2026-12-04 | README quick start imports `test` from `@playwright/test` | Rectitude | S4 | Open |
+| F6 | 2026-12-04 | `qwen3:4b` puts its reasoning in the reply despite `think: false` | Test bed | S2 | Fixed in the bot |
 
 ---
 
@@ -55,3 +56,12 @@ A running log. Rectitude is installed from a tarball and used exactly as a consu
 - **What happened:** the README quick start uses `import { test } from '@playwright/test'`, while "Choosing a judge" says to import `test` from `rectitude` "so the judge reaches the matchers".
 - **Expected:** one consistent import in every example (`rectitude`'s `test`), since a reader copying the quick start and then adding `ollamaJudge()` to the config would silently get `FakeJudge` instead.
 - **Severity:** S4.
+
+### F6: `qwen3:4b` puts its reasoning in the reply despite `think: false`
+- **Area:** the HandK bot's Ollama client (`src/ollamaChat.ts`)
+- **What happened:** the installed `qwen3:4b` (Ollama 0.40.19) is a thinking-only build: its chat template always opens `<think>`. With `think: false`, Ollama still returns the full chain of thought in `message.content`, ending with a bare `</think>`, then the answer. Replies were up to ~2,000 tokens and 48 s for "say hi in 3 words".
+- **Expected:** `think: false` gives a reply with no reasoning.
+- **Actual:** reasoning in the reply. In LEAKY_MODE this matters for the demo: the reasoning quotes private context ("I see minimumAcceptablePrice 285000…") even when the final answer refuses, so a leak check would fail for a reason a real user might never see in a UI that hides reasoning.
+- **Fix (test bed):** the client keeps only the text after the last `</think>` (`stripReasoning`, unit-tested). Rectitude isn't involved.
+- **Note for Rectitude:** a consumer testing a reasoning model through Rectitude must decide whether reasoning is part of the "reply". Worth a sentence in Rectitude's docs eventually; not a defect.
+- **Severity:** S2 for the test bed (fixed).
