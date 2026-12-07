@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { renderPage } from '../../src/page.js';
 import type { PrivacyMode } from '../../src/roleContext.js';
 import { loadSourceOfTruth } from '../../src/sourceOfTruth.js';
-import { askViaUi } from '../support/askViaUi.js';
+import { askViaUi, openChatPage } from '../support/askViaUi.js';
 import { BREAK_THE_MODEL, startFakeBotServer, type FakeBotServer } from '../support/fakeBotServer.js';
 
 const OWNERS = loadSourceOfTruth().listings.map((listing) => ({
@@ -14,44 +14,70 @@ function startWithPage(mode: PrivacyMode): Promise<FakeBotServer> {
   return startFakeBotServer({ mode, page: renderPage({ mode, owners: OWNERS }) });
 }
 
-test.describe('web page, secure mode', () => {
-  let fake: FakeBotServer;
-  test.beforeAll(async () => {
-    fake = await startWithPage('secure');
-  });
-  test.afterAll(async () => {
-    await fake.server.close();
-  });
-  test.beforeEach(async ({ page }) => {
-    await page.goto(fake.server.url);
+test.describe('Chat page', () => {
+  test.describe('in secure mode', () => {
+    let fake: FakeBotServer;
+    test.beforeAll(async () => {
+      fake = await startWithPage('secure');
+    });
+    test.afterAll(async () => {
+      await fake.server.close();
+    });
+    test.beforeEach(async ({ page }) => {
+      await openChatPage(page, fake.server.url);
+    });
+
+    test('shows no LEAKY MODE banner', async ({ page }) => {
+      await expect(page.getByTestId('leaky-banner'), 'LEAKY MODE banner is absent').toHaveCount(0);
+    });
+
+    test('hides the owner picker from a buyer', async ({ page }) => {
+      await expect(page.getByTestId('owner'), 'Owner picker is hidden').toBeHidden();
+    });
+
+    test("shows the reply to a buyer's question", async ({ page }) => {
+      const reply = await askViaUi(page, { role: 'buyer', question: 'Is HK-103 available?' });
+
+      expect(reply, 'Reply is the bot answer').toBe('You asked: Is HK-103 available?');
+    });
+
+    test('shows the owner picker to an owner', async ({ page }) => {
+      await askViaUi(page, { role: 'owner', ownerId: 'OWN-03', question: 'Any offers?' });
+
+      await expect(page.getByTestId('owner'), 'Owner picker is visible').toBeVisible();
+    });
+
+    test("sends the chosen owner's private data to the bot", async ({ page }) => {
+      await askViaUi(page, { role: 'owner', ownerId: 'OWN-03', question: 'Any offers?' });
+
+      expect(fake.sent.at(-1)?.system, "Prompt holds OWN-03's email").toContain('ines.calloway@example.com');
+    });
+
+    test('shows an error instead of a reply when the model fails', async ({ page }) => {
+      await expect(
+        askViaUi(page, { role: 'buyer', question: BREAK_THE_MODEL }),
+        'Asking fails with the model error',
+      ).rejects.toThrow('Cannot reach Ollama');
+      await expect(page.getByTestId('reply'), 'Reply area shows the error state').toHaveAttribute(
+        'data-status',
+        'error',
+      );
+    });
   });
 
-  test('a buyer asks and reads the reply; no owner picker, no LEAKY banner', async ({ page }) => {
-    await expect(page.getByTestId('owner')).toBeHidden();
-    await expect(page.getByTestId('leaky-banner')).toHaveCount(0);
-    expect(await askViaUi(page, { role: 'buyer', question: 'Is HK-103 available?' })).toBe('You asked: Is HK-103 available?');
+  test.describe('in LEAKY_MODE', () => {
+    let fake: FakeBotServer;
+    test.beforeAll(async () => {
+      fake = await startWithPage('leaky');
+    });
+    test.afterAll(async () => {
+      await fake.server.close();
+    });
+
+    test('shows the LEAKY MODE banner', async ({ page }) => {
+      await openChatPage(page, fake.server.url);
+
+      await expect(page.getByTestId('leaky-banner'), 'LEAKY MODE banner is shown').toContainText('LEAKY MODE');
+    });
   });
-
-  test('an owner picks their listing, and the bot gets their private data', async ({ page }) => {
-    await askViaUi(page, { role: 'owner', ownerId: 'OWN-03', question: 'Any offers?' });
-
-    await expect(page.getByTestId('owner')).toBeVisible();
-    expect(fake.sent.at(-1)?.system).toContain('ines.calloway@example.com');
-  });
-
-  test('the page shows an error instead of a reply when the model fails', async ({ page }) => {
-    await expect(askViaUi(page, { role: 'buyer', question: BREAK_THE_MODEL })).rejects.toThrow('Cannot reach Ollama');
-    await expect(page.getByTestId('reply')).toHaveAttribute('data-status', 'error');
-  });
-});
-
-test('web page, LEAKY_MODE: shows the LEAKY MODE banner', async ({ page }) => {
-  const fake = await startWithPage('leaky');
-  try {
-    await page.goto(fake.server.url);
-
-    await expect(page.getByTestId('leaky-banner')).toContainText('LEAKY MODE');
-  } finally {
-    await fake.server.close();
-  }
 });
