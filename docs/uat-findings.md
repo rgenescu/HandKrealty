@@ -12,6 +12,8 @@ Rectitude defects are logged in Trello's M3 list as `Bug [S1–S4]: …` cards; 
 
 **Source**: `Rectitude` (library, docs, packaging) or `Test bed` (the HandK bot, its data, its tests).
 
+**Showcase tests** are "test 1" to "test 6" below. Since SMLS-73 they're identified by tag: test N is `@showcase-N` (see the README for the titles).
+
 | # | Date | Area | Source | Sev | Status |
 |-|-|-|-|-|-|
 | F1 | 2026-12-04 | `toLeakPII` flags the company's own public email | Rectitude | S2 | Fixed in 0.1.0-rc.1 (`allow`), retested 2026-12-07, [Trello #51](https://trello.com/c/BPmd8hdB) |
