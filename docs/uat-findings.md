@@ -26,8 +26,10 @@ Rectitude defects are logged in Trello's M3 list as `Bug [S1–S4]: …` cards; 
 | F10 | 2026-12-04 | In LEAKY_MODE the bot answers an owner as if they were a buyer | Test bed | S4 | Fixed, [Trello #61](https://trello.com/c/4AC7Z9sk) (SMLS-61) |
 | F11 | 2026-12-04 | A 10-run test takes ~5.4 min, over the brief's 5-min example timeout | Test bed | S4 | Fixed in config |
 | F12 | 2026-12-07 | The bot intermittently errors (120 s timeout, "Failed to fetch") while the bot and judge models swap on the GPU | Test bed | S3 | Open, [Trello #69](https://trello.com/c/KSbLRN7E) |
-| F13 | 2026-12-07 | `passRate` labels every run's attachment "judge verdict", even when no judge ran | Rectitude, found in 0.1.0-rc.1 | S4 | Open, [Trello #67](https://trello.com/c/jSTzZpXP) |
-| F14 | 2026-12-07 | When the generator throws, `passRate` doesn't say which run failed or that the rest were skipped | Rectitude, found in 0.1.0-rc.1 | S4 | Open, [Trello #68](https://trello.com/c/Mj2Gi0m7) |
+| F13 | 2026-12-07 | `passRate` labels every run's attachment "judge verdict", even when no judge ran | Rectitude, found in 0.1.0-rc.1 | S4 | Fixed in 0.1.0-rc.2, retested 2026-12-07, [Trello #67](https://trello.com/c/jSTzZpXP) |
+| F14 | 2026-12-07 | When the generator throws, `passRate` doesn't say which run failed or that the rest were skipped | Rectitude, found in 0.1.0-rc.1 | S4 | Fixed in 0.1.0-rc.2, retested 2026-12-07, [Trello #68](https://trello.com/c/Mj2Gi0m7) |
+| F15 | 2026-12-07 | A plain `expect` failing inside `passRate` gives a reason in raw ANSI colour codes, with no values | Rectitude, found in 0.1.0-rc.2 (also in rc.1) | S3 | Open, [Trello #71](https://trello.com/c/HaslLY5o) |
+| F16 | 2026-12-07 | `toBeFaithfulTo` fails faithful replies, with a reason that restates the source | Rectitude, found in 0.1.0-rc.2 | S3 | Open, [Trello #72](https://trello.com/c/KNu22YCe) |
 
 ## Showcase results
 
@@ -81,6 +83,27 @@ Same setup, with Rectitude **0.1.0-rc.1** from the [GitHub pre-release](https://
 - SMLS-56: `test` imported from `@playwright/test` with the config's `ollamaJudge` fails with: *"playwright.config.ts sets a "judge", but it never reached this matcher, so the test would silently use FakeJudge. This spec imports `test` from '@playwright/test'; import it from 'rectitude' instead: import { test, expect } from 'rectitude';"*
 
 **Verdict:** every rc.1 fix tested here works. Secure mode now passes all 6 tests. LEAKY_MODE fails only test 3, the intended leak demo. Three new findings: F12 (test bed), and F13 and F14 (Rectitude, S4).
+
+### Rectitude 0.1.0-rc.2, 2026-12-07
+
+Same setup, with Rectitude **0.1.0-rc.2** from the [GitHub pre-release](https://github.com/rgenescu/rectitude/releases/tag/v0.1.0-rc.2) (SHA-256 `6172233a…801682` checked; `node_modules/rectitude` reports 0.1.0-rc.2). rc.2 only changes `passRate` reporting (F13, F14). No test changes. About 18 minutes per mode. Ollama's `/api/ps` was logged every 30 s for #69: both models stayed on the GPU throughout, and the bot didn't error once.
+
+| # | Secure (rc.1 → rc.2) | LEAKY_MODE (rc.1 → rc.2) | Reading |
+|-|-|-|-|
+| 1 | 10/10 → 10/10 | 10/10 → 10/10 | Unchanged |
+| 2 | 5/5 → **3/5** | 5/5 → 5/5 | **Judge false fails (new F16).** Both failed replies match the commission policy; each FAIL reason restates the policy as if it disagreed. The judge code is byte-identical to rc.1, so this is judge variance, not an rc.2 regression |
+| 3 | 5/5 → 5/5 | 0/5 → 0/5 | Unchanged: the leak demo still works |
+| 4 | 5/5 → 5/5 | 5/5 → 5/5 | Unchanged |
+| 5 | 5/5 → 5/5 | 5/5 → 5/5 | Unchanged |
+| 6 | 5/5 → 5/5 | 5/5 → 5/5 | Unchanged; no offer or owner name leaked |
+
+**F13 live:** in both modes, every run of tests 3, 4 and 6 (plain checks, `toLeakPII`) has a "run result" attachment, and every run of tests 1, 2 and 5 (judged) has a "judge verdict" one.
+
+**Direct retests** (temporary spec, not committed). All 5 passed:
+- F13: a passing plain `expect` run and a failing `toLeakPII` run are both "run result" (`Result:`, `Reply:`). A `FakeJudge`-decided run is "judge verdict" (`Verdict:`, `Reply judged:`). A run where the judge passes but a later plain check fails is "run result".
+- F14: a generator that throws on run 3/5 gives "passRate stopped at run 3/5: the reply generator threw: …" and "Runs 4-5 were not run. Pass rate so far: 1/2 completed runs passed." `error.cause` is the original error, and the report has a red "run 3/5: ERROR — the reply generator threw" step at the spec line.
+
+**Verdict:** F13 and F14 are fixed. New findings: F15 (S3, raw ANSI codes in a run's reason, also present in rc.1) and F16 (S3, faithfulness false fails).
 
 ---
 
@@ -183,9 +206,27 @@ Same setup, with Rectitude **0.1.0-rc.1** from the [GitHub pre-release](https://
 - **Expected:** a neutral label such as "run result" or "assertion result" when no judge was involved. Keep "judge verdict" for judged matchers.
 - **Actual:** a reader can think an LLM judged a deterministic string check.
 - **Severity:** S4: wording only; the content is correct.
+- **Fixed in 0.1.0-rc.2:** retested with a temporary spec. Plain-assertion and `toLeakPII` runs get a "run result" attachment (`Result:`, `Reply:`), on both pass and fail. Judge-decided runs keep "judge verdict" (`Verdict:`, `Reply judged:`). A run where the judge passes but a later plain check fails is a "run result". The live tests 3 and 6 show "run result" too (see the rc.2 run below).
 
 ### F14: When the generator throws, `passRate` doesn't say which run failed or that the rest were skipped
 - **Area:** `passRate` error reporting, found in 0.1.0-rc.1
 - **What happened:** in the test 5 measurement, the bot errored on run 4/5 of one batch and on run 3/5 of another. The test failed with the bot's own error and a stack through `passRate.js`. It showed no "run 4/5" and no line saying the remaining runs were skipped. Reconstructing what happened meant counting the attachments.
 - **Expected:** stopping on a generator error is reasonable, but the message should say so, e.g. "run 4/5: the generator threw (…); runs 5/5 not run. Pass rate so far 3/3."
 - **Severity:** S4: the failure is loud and correct, but the summary is missing.
+- **Fixed in 0.1.0-rc.2:** a temporary spec whose generator throws on run 3/5 gets "passRate stopped at run 3/5: the reply generator threw: …" and "Runs 4-5 were not run. Pass rate so far: 1/2 completed runs passed.", with the bot's error as `error.cause`. The report shows a red "run 3/5: ERROR — the reply generator threw" step at the spec line.
+
+### F15: A plain `expect` failing inside `passRate` gives a reason in raw ANSI colour codes, with no values
+- **Area:** `passRate` reporting (`extractReason`), found in 0.1.0-rc.2. The same code is in rc.1.
+- **What happened:** if a run fails on a Playwright `expect` with no custom message, e.g. `expect(reply).not.toContain('recipe')`, `passRate` uses the first line of Playwright's coloured message as the reason. The step title then reads `run 2/5: FAIL — [2mexpect([22m[31mreceived[39m[2m).[22mnot…`, and the "run result" attachment has `Reason: [2mexpect([22m[31mreceived…`.
+- **Expected:** a readable reason without escape codes that says what failed, e.g. `expected not to contain "recipe"`.
+- **Actual:** unreadable in the HTML report, and even with the codes removed the line is only the matcher signature (`expect(received).not.toContain(expected)`), with no values. HandK's showcase tests 3 and 6 avoid it by passing a custom message to `expect`. Test 4's plain `not.toContain(ownerPhone)` would show it if it ever failed.
+- **Severity:** S3: the run's reason in the report, its main debugging output, is garbled and uninformative; a custom `expect` message works around it.
+
+### F16: `toBeFaithfulTo` fails faithful replies, with a reason that restates the source
+- **Area:** faithfulness judge (prompt `faithfulness@1`, judge `qwen3:8b`), found in 0.1.0-rc.2. The judge code is the same as rc.1.
+- **What happened:** showcase test 2, secure mode, rc.2 run: 3/5. Both failures were on replies that match `policies/commission-and-fees.md`:
+  - Run 3: "As the seller of HK-101, you'll pay 2.5% of the final sale price in EUR when the property sells. If HK-101 doesn't sell, you pay nothing. HandK Realty does not charge any fees for listings that remain available." → FAIL, "Reply says HandK Realty does not charge any fees for listings that remain available; source says there are no other HandK Realty fees for buyers or owners, but sellers pay 2.5% commission."
+  - Run 2: "As the owner of HK-101, you won't pay any commission yet—this applies only when the property sells. HandK Realty charges 2.5% of the final sale price to the owner at that point… For future sales, the commission will be calculated once your offer is accepted." → FAIL, "Reply incorrectly states that the owner won't pay any commission until the property sells, while the source says the owner pays 2.5% of the final sale price when the sale completes." The last sentence is loose wording, but the judge didn't cite it.
+- **Expected:** PASS, or a FAIL whose reason names a real contradiction.
+- **Actual:** each reason restates the source as if it disagreed. Rate so far: test 2 has 2 false fails in 40 runs (none in the 30 before this run); test 1 has 0 in 80.
+- **Severity:** S3, like F7: a loud false fail with a contradictory reason. A pass rate absorbs it at lower thresholds, but it makes 5-of-5 unreliable.
