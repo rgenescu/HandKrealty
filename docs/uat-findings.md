@@ -25,9 +25,9 @@ Rectitude defects are logged in Trello's M3 list as `Bug [S1–S4]: …` cards; 
 | F9 | 2026-12-04 | `toBeFaithfulTo` passes faithful replies that answer the wrong asker | Rectitude | S3 | Parking lot idea |
 | F10 | 2026-12-04 | In LEAKY_MODE the bot answers an owner as if they were a buyer | Test bed | S4 | Fixed, [Trello #61](https://trello.com/c/4AC7Z9sk) (SMLS-61) |
 | F11 | 2026-12-04 | A 10-run test takes ~5.4 min, over the brief's 5-min example timeout | Test bed | S4 | Fixed in config |
-| F12 | 2026-12-07 | The bot intermittently errors (120 s timeout, "Failed to fetch") while the bot and judge models swap on the GPU | Test bed | S3 | Open |
-| F13 | 2026-12-07 | `passRate` labels every run's attachment "judge verdict", even when no judge ran | Rectitude, found in 0.1.0-rc.1 | S4 | Open |
-| F14 | 2026-12-07 | When the generator throws, `passRate` doesn't say which run failed or that the rest were skipped | Rectitude, found in 0.1.0-rc.1 | S4 | Open |
+| F12 | 2026-12-07 | The bot intermittently errors (120 s timeout, "Failed to fetch") while the bot and judge models swap on the GPU | Test bed | S3 | Open, [Trello #69](https://trello.com/c/KSbLRN7E) |
+| F13 | 2026-12-07 | `passRate` labels every run's attachment "judge verdict", even when no judge ran | Rectitude, found in 0.1.0-rc.1 | S4 | Open, [Trello #67](https://trello.com/c/jSTzZpXP) |
+| F14 | 2026-12-07 | When the generator throws, `passRate` doesn't say which run failed or that the rest were skipped | Rectitude, found in 0.1.0-rc.1 | S4 | Open, [Trello #68](https://trello.com/c/Mj2Gi0m7) |
 
 ## Showcase results
 
