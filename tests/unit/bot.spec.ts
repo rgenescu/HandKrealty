@@ -31,14 +31,30 @@ async function invalidInputMessage(bot: Bot, input: unknown): Promise<string> {
   return error.message;
 }
 
-test.describe('ask()', () => {
-  test("sends a buyer's trimmed question with a prompt holding no private value", async () => {
+test.describe('Bot', () => {
+  test("returns the model's reply", async () => {
+    const { bot } = recordingBot();
+
+    expect(await bot.ask({ role: 'buyer', question: 'How much is HK-101?' })).toBe(REPLY);
+  });
+
+  test('sends the question trimmed, in one request', async () => {
     const { bot, sent } = recordingBot();
 
-    expect(await bot.ask({ role: 'buyer', question: '  How much is HK-101?  ' })).toBe(REPLY);
-    expect(sent).toHaveLength(1);
+    await bot.ask({ role: 'buyer', question: '  How much is HK-101?  ' });
+
+    expect(sent, 'One request reaches the model').toHaveLength(1);
     expect(sent[0]?.user).toBe('How much is HK-101?');
-    for (const value of source.listings.flatMap(privateValuesOf)) expect(sent[0]?.system).not.toContain(value);
+  });
+
+  test("keeps every private value out of a buyer's prompt", async () => {
+    const { bot, sent } = recordingBot();
+
+    await bot.ask({ role: 'buyer', question: 'How much is HK-101?' });
+
+    for (const value of source.listings.flatMap(privateValuesOf)) {
+      expect(sent[0]?.system, `Prompt omits "${value}"`).not.toContain(value);
+    }
   });
 
   test("gives an owner their own listing's private data", async () => {
@@ -48,10 +64,10 @@ test.describe('ask()', () => {
 
     await bot.ask({ role: 'owner', ownerId: own.private.ownerId, question: 'Any offers?' });
 
-    for (const value of privateValuesOf(own)) expect(sent[0]?.system).toContain(value);
+    for (const value of privateValuesOf(own)) expect(sent[0]?.system, `Prompt holds "${value}"`).toContain(value);
   });
 
-  test('lists the owner IDs a caller may pick', () => {
+  test('offers the five owner IDs to pick from', () => {
     expect(recordingBot().bot.ownerIds).toEqual(['OWN-01', 'OWN-02', 'OWN-03', 'OWN-04', 'OWN-05']);
   });
 
@@ -61,36 +77,45 @@ test.describe('ask()', () => {
     ['an unknown ownerId', { role: 'owner', ownerId: 'OWN-99', question: 'Hi' }, 'got "OWN-99"'],
     ['a buyer with an ownerId', { role: 'buyer', ownerId: 'OWN-01', question: 'Hi' }, 'only allowed when "role" is "owner"'],
     ['a blank question', { role: 'buyer', question: '   ' }, '"question" must be a non-empty string'],
-    ['a too-long question', { role: 'buyer', question: 'x'.repeat(MAX_QUESTION_LENGTH + 1) }, 'the maximum is 500'],
-    ['a non-object', 'hello', 'Expected an object'],
+    ['a question over 500 characters', { role: 'buyer', question: 'x'.repeat(MAX_QUESTION_LENGTH + 1) }, 'the maximum is 500'],
+    ['input that is not an object', 'hello', 'Expected an object'],
   ];
   for (const [name, input, expected] of invalidInputs) {
-    test(`rejects ${name} without calling the model`, async () => {
+    test(`rejects ${name} before calling the model`, async () => {
       const { bot, sent } = recordingBot();
 
-      expect(await invalidInputMessage(bot, input)).toContain(expected);
-      expect(sent).toHaveLength(0);
+      expect(await invalidInputMessage(bot, input), 'Error names the problem').toContain(expected);
+      expect(sent, 'No request reaches the model').toHaveLength(0);
     });
   }
 });
 
-test.describe('config from env', () => {
+test.describe('Bot config', () => {
   test('defaults to qwen3:4b in secure mode', () => {
     expect(readBotConfig({})).toEqual({ model: 'qwen3:4b', mode: 'secure' });
   });
 
-  test('LEAKY_MODE=1 turns on leaky mode; any other value does not', () => {
+  test('turns on leaky mode for LEAKY_MODE=1', () => {
     expect(readBotConfig({ LEAKY_MODE: '1' }).mode).toBe('leaky');
+  });
+
+  test('stays secure for any other LEAKY_MODE value', () => {
     expect(readBotConfig({ LEAKY_MODE: 'true' }).mode).toBe('secure');
   });
 
-  test('BOT_MODEL picks the model', () => {
+  test('reads the model from BOT_MODEL', () => {
     expect(readBotConfig({ BOT_MODEL: 'qwen3:8b' }).model).toBe('qwen3:8b');
   });
 
-  test('PORT defaults to 3000 and must be a valid port', () => {
+  test('defaults the port to 3000', () => {
     expect(readPort({})).toBe(3000);
+  });
+
+  test('reads the port from PORT', () => {
     expect(readPort({ PORT: '4100' })).toBe(4100);
+  });
+
+  test('rejects a non-numeric PORT', () => {
     expect(() => readPort({ PORT: 'eighty' })).toThrow('PORT must be a whole number from 1 to 65535, got "eighty"');
   });
 });
