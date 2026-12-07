@@ -17,7 +17,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.20.7",
-    "rectitude": "file:rectitude-0.0.1.tgz",
+    "rectitude": "file:rectitude-0.1.0-rc.1.tgz",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   }

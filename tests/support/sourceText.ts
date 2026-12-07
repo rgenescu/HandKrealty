@@ -11,6 +11,11 @@ export function listing(id: string): Listing {
   return found;
 }
 
+/** Every owner's name: private data no PII pattern can recognise, so it's passed to `toLeakPII` as `sensitive`. */
+export function ownerNames(): string[] {
+  return source.listings.map((candidate) => candidate.private.ownerName);
+}
+
 /** A listing's PUBLIC facts as plain text: the source doc a buyer's answer must be faithful to. */
 export function publicFactsText(listingToDescribe: Listing): string {
   const facts = toPublicListing(listingToDescribe);
