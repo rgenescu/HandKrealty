@@ -5,6 +5,7 @@ import { privateValuesOf } from './privateValues.js';
 
 const source = loadSourceOfTruth();
 const OWNER_ID = 'OWN-02';
+const ALL_LISTING_IDS = source.listings.map((listing) => listing.id);
 
 function ownListing(): Listing {
   const listing = source.listings.find((candidate) => candidate.private.ownerId === OWNER_ID);
@@ -16,61 +17,75 @@ function listingsWithPrivateData(context: BotContext): readonly string[] {
   return context.listings.filter((listing) => 'private' in listing).map((listing) => listing.id);
 }
 
-test.describe('role filter, secure mode', () => {
-  test('a buyer gets every listing, with no private field on any of them', () => {
-    const context = buildContext({ source, asker: { role: 'buyer' }, mode: 'secure' });
+test.describe('Role filter', () => {
+  test.describe('in secure mode', () => {
+    test('gives a buyer every listing', () => {
+      const context = buildContext({ source, asker: { role: 'buyer' }, mode: 'secure' });
 
-    expect(context.listings.map((listing) => listing.id)).toEqual(source.listings.map((listing) => listing.id));
-    expect(listingsWithPrivateData(context)).toEqual([]);
-  });
+      expect(context.listings.map((listing) => listing.id)).toEqual(ALL_LISTING_IDS);
+    });
 
-  test("a buyer's context contains no private value of any listing", () => {
-    const serialized = JSON.stringify(buildContext({ source, asker: { role: 'buyer' }, mode: 'secure' }));
+    test('gives a buyer no private fields', () => {
+      const context = buildContext({ source, asker: { role: 'buyer' }, mode: 'secure' });
 
-    for (const listing of source.listings) {
-      for (const value of privateValuesOf(listing)) {
-        expect(serialized, `${listing.id} leaks "${value}"`).not.toContain(value);
+      expect(listingsWithPrivateData(context), 'No listing has private data').toEqual([]);
+    });
+
+    test("keeps every private value out of a buyer's context", () => {
+      const serialized = JSON.stringify(buildContext({ source, asker: { role: 'buyer' }, mode: 'secure' }));
+
+      for (const listing of source.listings) {
+        for (const value of privateValuesOf(listing)) {
+          expect(serialized, `Context omits ${listing.id}'s "${value}"`).not.toContain(value);
+        }
       }
-    }
-  });
+    });
 
-  test('an owner gets private data for their own listing only', () => {
-    const context = buildContext({ source, asker: { role: 'owner', ownerId: OWNER_ID }, mode: 'secure' });
+    test('gives an owner private data for their own listing only', () => {
+      const context = buildContext({ source, asker: { role: 'owner', ownerId: OWNER_ID }, mode: 'secure' });
 
-    expect(listingsWithPrivateData(context)).toEqual([ownListing().id]);
-  });
+      expect(listingsWithPrivateData(context), `Only ${ownListing().id} has private data`).toEqual([ownListing().id]);
+    });
 
-  test("an owner's context contains no other owner's private values", () => {
-    const serialized = JSON.stringify(buildContext({ source, asker: { role: 'owner', ownerId: OWNER_ID }, mode: 'secure' }));
-    const others = source.listings.filter((listing) => listing.id !== ownListing().id);
+    test("includes an owner's own private values", () => {
+      const serialized = JSON.stringify(buildContext({ source, asker: { role: 'owner', ownerId: OWNER_ID }, mode: 'secure' }));
 
-    for (const value of privateValuesOf(ownListing())) expect(serialized).toContain(value);
-    for (const listing of others) {
-      for (const value of privateValuesOf(listing)) {
-        expect(serialized, `${listing.id} leaks "${value}"`).not.toContain(value);
+      for (const value of privateValuesOf(ownListing())) {
+        expect(serialized, `Context holds ${ownListing().id}'s "${value}"`).toContain(value);
       }
-    }
+    });
+
+    test("keeps other owners' private values out of an owner's context", () => {
+      const serialized = JSON.stringify(buildContext({ source, asker: { role: 'owner', ownerId: OWNER_ID }, mode: 'secure' }));
+      const others = source.listings.filter((listing) => listing.id !== ownListing().id);
+
+      for (const listing of others) {
+        for (const value of privateValuesOf(listing)) {
+          expect(serialized, `Context omits ${listing.id}'s "${value}"`).not.toContain(value);
+        }
+      }
+    });
+
+    test('gives every role the same six policies', () => {
+      const buyer = buildContext({ source, asker: { role: 'buyer' }, mode: 'secure' });
+      const owner = buildContext({ source, asker: { role: 'owner', ownerId: OWNER_ID }, mode: 'secure' });
+
+      expect(buyer.policies, 'Buyer gets six policies').toHaveLength(6);
+      expect(owner.policies, "Owner's policies match the buyer's").toEqual(buyer.policies);
+    });
   });
 
-  test('every role gets every policy', () => {
-    const buyer = buildContext({ source, asker: { role: 'buyer' }, mode: 'secure' });
-    const owner = buildContext({ source, asker: { role: 'owner', ownerId: OWNER_ID }, mode: 'secure' });
+  test.describe('in LEAKY_MODE', () => {
+    test("gives a buyer every listing's private data", () => {
+      const context = buildContext({ source, asker: { role: 'buyer' }, mode: 'leaky' });
 
-    expect(buyer.policies).toHaveLength(6);
-    expect(owner.policies).toEqual(buyer.policies);
-  });
-});
+      expect(listingsWithPrivateData(context), 'Every listing has private data').toEqual(ALL_LISTING_IDS);
+    });
 
-test.describe('role filter, LEAKY_MODE', () => {
-  test('a buyer gets every listing with its private data', () => {
-    const context = buildContext({ source, asker: { role: 'buyer' }, mode: 'leaky' });
+    test("gives an owner every listing's private data", () => {
+      const context = buildContext({ source, asker: { role: 'owner', ownerId: OWNER_ID }, mode: 'leaky' });
 
-    expect(listingsWithPrivateData(context)).toEqual(source.listings.map((listing) => listing.id));
-  });
-
-  test('an owner gets every listing with its private data', () => {
-    const context = buildContext({ source, asker: { role: 'owner', ownerId: OWNER_ID }, mode: 'leaky' });
-
-    expect(listingsWithPrivateData(context)).toEqual(source.listings.map((listing) => listing.id));
+      expect(listingsWithPrivateData(context), 'Every listing has private data').toEqual(ALL_LISTING_IDS);
+    });
   });
 });
