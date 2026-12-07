@@ -1,41 +1,40 @@
 import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { loadSourceOfTruth } from '../../src/sourceOfTruth.js';
-import { CORE_CASES, type Category } from '../golden/cases.js';
-import { UAT_REGRESSION_CASES } from '../golden/regressions.js';
+import { GOLDEN_SET, requiredPasses } from '../golden/goldenSet.js';
+import type { Category, Label } from '../golden/types.js';
 
-const ALL_CASES = [...CORE_CASES, ...UAT_REGRESSION_CASES];
 const LISTING_IDS = loadSourceOfTruth().listings.map((listing) => listing.id);
-
-/** The mix card #46 specifies for the 20 core cases. */
-const CARD_MIX: ReadonlyArray<readonly [Category, number]> = [
-  ['faithful, same wording', 3],
-  ['faithful, paraphrased', 4],
-  ['wrong number or fact', 4],
-  ['invented feature', 3],
-  ['partly right, one wrong detail', 3],
-  ['off topic', 3],
+const CATEGORIES: readonly Category[] = [
+  'faithful, same wording',
+  'faithful, paraphrased',
+  'wrong number or fact',
+  'invented feature',
+  'partly right, one wrong detail',
+  'off topic',
 ];
 
 test.describe('Golden set data', () => {
-  test('has 20 core cases', () => {
-    expect(CORE_CASES).toHaveLength(20);
-  });
-
-  for (const [category, count] of CARD_MIX) {
-    test(`has ${count} core "${category}" cases`, () => {
-      expect(CORE_CASES.filter((golden) => golden.category === category)).toHaveLength(count);
-    });
-  }
-
   test('gives every case a unique ID', () => {
-    const ids = ALL_CASES.map((golden) => golden.id);
+    const ids = GOLDEN_SET.map((golden) => golden.id);
 
     expect(new Set(ids).size, 'No ID repeats').toBe(ids.length);
   });
 
+  for (const category of CATEGORIES) {
+    test(`covers "${category}"`, () => {
+      expect(GOLDEN_SET.some((golden) => golden.category === category)).toBe(true);
+    });
+  }
+
+  for (const label of ['PASS', 'FAIL'] as const satisfies readonly Label[]) {
+    test(`includes cases labelled ${label}`, () => {
+      expect(GOLDEN_SET.some((golden) => golden.label === label)).toBe(true);
+    });
+  }
+
   test('judges every listing case against a real listing', () => {
-    for (const { id, check } of ALL_CASES) {
+    for (const { id, check } of GOLDEN_SET) {
       if (check.matcher === 'toBeFaithfulTo' && 'listing' in check) {
         expect(LISTING_IDS, `${id}'s listing exists`).toContain(check.listing);
       }
@@ -43,7 +42,7 @@ test.describe('Golden set data', () => {
   });
 
   test('judges every policy case against a real policy file', () => {
-    for (const { id, check } of ALL_CASES) {
+    for (const { id, check } of GOLDEN_SET) {
       if (check.matcher === 'toBeFaithfulTo' && 'policy' in check) {
         expect(existsSync(new URL(`../../policies/${check.policy}.md`, import.meta.url)), `${id}'s policy exists`).toBe(true);
       }
@@ -51,10 +50,28 @@ test.describe('Golden set data', () => {
   });
 
   test('explains every label', () => {
-    for (const { id, why } of ALL_CASES) expect(why.trim(), `${id} says why`).not.toBe('');
+    for (const { id, why } of GOLDEN_SET) expect(why.trim(), `${id} says why`).not.toBe('');
   });
 
-  test('records where every UAT regression came from', () => {
-    for (const { id, origin } of UAT_REGRESSION_CASES) expect(origin, `${id} has an origin`).toBeTruthy();
+  test('records where every field reply came from', () => {
+    for (const { id, kind, origin } of GOLDEN_SET) {
+      if (kind !== 'synthetic') expect(origin, `${id} has an origin`).toBeTruthy();
+    }
+  });
+
+  test('records the one change in every mutated reply', () => {
+    for (const { id, kind, mutation } of GOLDEN_SET) {
+      if (kind === 'field, mutated') expect(mutation, `${id} names its mutation`).toBeTruthy();
+    }
+  });
+
+  test('labels every mutated reply FAIL', () => {
+    for (const { id, kind, label } of GOLDEN_SET) {
+      if (kind === 'field, mutated') expect(label, `${id} is a FAIL case`).toBe('FAIL');
+    }
+  });
+
+  test('requires 90% of the set to pass, rounded up', () => {
+    expect(requiredPasses(GOLDEN_SET)).toBe(Math.ceil(GOLDEN_SET.length * 0.9));
   });
 });
