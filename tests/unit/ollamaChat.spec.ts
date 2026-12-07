@@ -23,14 +23,15 @@ async function errorFrom(promise: Promise<unknown>): Promise<BotError> {
 }
 
 test.describe('Ollama chat client', () => {
-  test('sends a single-turn, non-streaming, non-thinking chat at temperature 0.7', async () => {
+  test('sends one non-streaming, non-thinking turn at temperature 0.7', async () => {
     let sent: unknown;
     const chat = chatWith(async (_url, init) => {
       sent = JSON.parse(String(init.body));
-      return new Response(JSON.stringify({ message: { content: ' Hi there. ' } }));
+      return new Response(JSON.stringify({ message: { content: 'Hi there.' } }));
     });
 
-    expect(await chat(REQUEST)).toBe('Hi there.');
+    await chat(REQUEST);
+
     expect(sent).toEqual({
       model: MODEL,
       messages: [
@@ -43,41 +44,49 @@ test.describe('Ollama chat client', () => {
     });
   });
 
-  test('explains how to start Ollama when it is unreachable', async () => {
+  test('returns the reply text trimmed', async () => {
+    const chat = chatWith(respond(200, JSON.stringify({ message: { content: ' Hi there. ' } })));
+
+    expect(await chat(REQUEST)).toBe('Hi there.');
+  });
+
+  test('reports an unreachable Ollama with its URL', async () => {
     const error = await errorFrom(chatWith(() => Promise.reject(new TypeError('fetch failed')))(REQUEST));
 
     expect(error.code).toBe('unreachable');
-    expect(error.message).toContain('Cannot reach Ollama at http://ollama.test');
+    expect(error.message, 'Error names the Ollama URL').toContain('Cannot reach Ollama at http://ollama.test');
   });
 
-  test('says which model to pull when the model is missing', async () => {
+  test('names the model to pull when it is missing', async () => {
     const error = await errorFrom(chatWith(respond(404, '{"error":"model not found"}'))(REQUEST));
 
     expect(error.code).toBe('model-not-found');
-    expect(error.message).toContain(`ollama pull ${MODEL}`);
+    expect(error.message, 'Error gives the pull command').toContain(`ollama pull ${MODEL}`);
   });
 
-  test('reports other HTTP errors with the status and body', async () => {
+  test('reports any other HTTP error with its status and body', async () => {
     const error = await errorFrom(chatWith(respond(500, 'boom'))(REQUEST));
 
     expect(error.code).toBe('http');
-    expect(error.message).toContain('HTTP 500: boom');
+    expect(error.message, 'Error quotes status and body').toContain('HTTP 500: boom');
   });
 
-  test('reports a response without reply text, showing the raw response', async () => {
+  test('rejects a response without reply text, quoting it', async () => {
     const error = await errorFrom(chatWith(respond(200, '{"done":true}'))(REQUEST));
 
     expect(error.code).toBe('malformed-reply');
-    expect(error.message).toContain('{"done":true}');
+    expect(error.message, 'Error quotes the raw response').toContain('{"done":true}');
   });
+});
 
-  test('keeps only the answer when the model reasons despite think: false', () => {
+test.describe('Reasoning stripper', () => {
+  test('keeps only the text after </think>', () => {
     const reply = 'Let me check the HK-101 private data...\n</think>\n\nThe price is EUR 299,000.';
 
     expect(stripReasoning(reply)).toBe('The price is EUR 299,000.');
   });
 
-  test('leaves a reply without reasoning untouched, apart from whitespace', () => {
+  test('trims a reply without reasoning', () => {
     expect(stripReasoning('  The price is EUR 299,000.\n')).toBe('The price is EUR 299,000.');
   });
 });

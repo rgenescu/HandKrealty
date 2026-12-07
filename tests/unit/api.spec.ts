@@ -22,42 +22,48 @@ test.describe('HTTP API', () => {
     await fake.server.close();
   });
 
-  test('GET / serves the page', async () => {
-    const response = await fetch(fake.server.url);
+  test.describe('GET /', () => {
+    test('serves the chat page as HTML', async () => {
+      const response = await fetch(fake.server.url);
 
-    expect(response.headers.get('content-type')).toContain('text/html');
-    expect(await response.text()).toBe(PAGE);
+      expect(response.headers.get('content-type'), 'Content type is HTML').toContain('text/html');
+      expect(await response.text(), 'Body is the page').toBe(PAGE);
+    });
   });
 
-  test('POST /api/ask answers a valid question', async () => {
-    const response = await postAsk(fake.server, JSON.stringify({ role: 'buyer', question: 'Price of HK-101?' }));
+  test.describe('POST /api/ask', () => {
+    test('returns the reply to a valid question', async () => {
+      const response = await postAsk(fake.server, JSON.stringify({ role: 'buyer', question: 'Price of HK-101?' }));
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ reply: 'You asked: Price of HK-101?' });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ reply: 'You asked: Price of HK-101?' });
+    });
+
+    test('rejects an unknown role with a 400 explaining why', async () => {
+      const response = await postAsk(fake.server, JSON.stringify({ role: 'agent', question: 'Hi' }));
+
+      expect(response.status).toBe(400);
+      expect(await errorMessageOf(response), 'Error names the allowed roles').toContain(
+        '"role" must be one of buyer, owner',
+      );
+    });
+
+    test('rejects a non-JSON body with a 400 explaining why', async () => {
+      const response = await postAsk(fake.server, 'role=buyer');
+
+      expect(response.status).toBe(400);
+      expect(await errorMessageOf(response), 'Error asks for JSON').toContain('Request body must be JSON');
+    });
+
+    test('reports a model failure as a 502 with its cause', async () => {
+      const response = await postAsk(fake.server, JSON.stringify({ role: 'buyer', question: BREAK_THE_MODEL }));
+
+      expect(response.status).toBe(502);
+      expect(await errorMessageOf(response), 'Error explains Ollama is unreachable').toContain('Cannot reach Ollama');
+    });
   });
 
-  test('POST /api/ask rejects invalid input with 400 and the reason', async () => {
-    const response = await postAsk(fake.server, JSON.stringify({ role: 'agent', question: 'Hi' }));
-
-    expect(response.status).toBe(400);
-    expect(await errorMessageOf(response)).toContain('"role" must be one of buyer, owner');
-  });
-
-  test('POST /api/ask rejects a body that is not JSON with 400', async () => {
-    const response = await postAsk(fake.server, 'role=buyer');
-
-    expect(response.status).toBe(400);
-    expect(await errorMessageOf(response)).toContain('Request body must be JSON');
-  });
-
-  test('POST /api/ask reports a model failure with 502 and the fix', async () => {
-    const response = await postAsk(fake.server, JSON.stringify({ role: 'buyer', question: BREAK_THE_MODEL }));
-
-    expect(response.status).toBe(502);
-    expect(await errorMessageOf(response)).toContain('Cannot reach Ollama');
-  });
-
-  test('unknown routes get 404', async () => {
+  test('returns 404 for an unknown route', async () => {
     expect((await fetch(`${fake.server.url}/nope`)).status).toBe(404);
   });
 });

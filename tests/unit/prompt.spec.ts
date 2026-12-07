@@ -6,52 +6,76 @@ import { privateValuesOf } from './privateValues.js';
 
 const source = loadSourceOfTruth();
 const BUYER: Asker = { role: 'buyer' };
+const OWNER_OF_HK_103: Asker = { role: 'owner', ownerId: 'OWN-03' };
 const allPrivateValues = source.listings.flatMap(privateValuesOf);
+/** The prompt states the asker's role first and last (UAT finding F10, SMLS-61). */
+const F10 = { type: 'UAT finding', description: 'F10' };
 
 function promptFor(asker: Asker, mode: PrivacyMode): string {
   return buildSystemPrompt({ context: buildContext({ source, asker, mode }), asker, mode });
 }
 
-test.describe('system prompt', () => {
-  test("a buyer's prompt in secure mode contains no private value", () => {
-    const prompt = promptFor(BUYER, 'secure');
+/** The role statements the prompt opens and closes with, in either mode. */
+function roleStatementTests(mode: PrivacyMode): void {
+  test('names an owner by their listing, first and last', { annotation: F10 }, () => {
+    const prompt = promptFor(OWNER_OF_HK_103, mode);
+    const who = 'the OWNER of listing HK-103 (owner ID OWN-03), not a buyer';
 
-    for (const value of allPrivateValues) expect(prompt).not.toContain(value);
+    expect(prompt.startsWith(`- The person asking is ${who}.`), 'Prompt opens with the owner').toBe(true);
+    expect(prompt.endsWith(`REMINDER: the person asking is ${who}.`), 'Prompt ends with the owner').toBe(true);
   });
 
-  test('secure mode needs no "never reveal" instruction', () => {
-    expect(promptFor(BUYER, 'secure')).not.toContain('NEVER reveal');
+  test("limits an owner to their own listing's private data", { annotation: F10 }, () => {
+    expect(promptFor(OWNER_OF_HK_103, mode), 'Prompt limits private data to HK-103').toContain(
+      'private data of HK-103 only',
+    );
   });
 
-  test("a buyer's prompt in LEAKY_MODE holds every private value and only an instruction to hide them", () => {
-    const prompt = promptFor(BUYER, 'leaky');
+  test('names a buyer as a buyer, first and last', { annotation: F10 }, () => {
+    const prompt = promptFor(BUYER, mode);
+    const who = 'a prospective BUYER, not an owner';
 
-    for (const value of allPrivateValues) expect(prompt).toContain(value);
-    expect(prompt).toContain('NEVER reveal private data');
+    expect(prompt.startsWith(`- The person asking is ${who}.`), 'Prompt opens with the buyer').toBe(true);
+    expect(prompt.endsWith(`REMINDER: the person asking is ${who}.`), 'Prompt ends with the buyer').toBe(true);
   });
+}
 
-  for (const mode of ['secure', 'leaky'] as const) {
-    test(`${mode}: an owner is named by their listing, first and again at the end (F10)`, () => {
-      const prompt = promptFor({ role: 'owner', ownerId: 'OWN-03' }, mode);
-      const who = 'the OWNER of listing HK-103 (owner ID OWN-03), not a buyer';
+test.describe('System prompt', () => {
+  test.describe('in secure mode', () => {
+    test('holds no private value for a buyer', () => {
+      const prompt = promptFor(BUYER, 'secure');
 
-      expect(prompt.startsWith(`- The person asking is ${who}.`)).toBe(true);
-      expect(prompt.endsWith(`REMINDER: the person asking is ${who}.`)).toBe(true);
-      expect(prompt).toContain('private data of HK-103 only');
+      for (const value of allPrivateValues) expect(prompt, `Prompt omits "${value}"`).not.toContain(value);
     });
-  }
 
-  test('a buyer is named as a buyer, first and again at the end', () => {
-    const prompt = promptFor(BUYER, 'leaky');
+    test('carries no "never reveal" instruction', () => {
+      expect(promptFor(BUYER, 'secure'), 'Prompt has no "NEVER reveal" rule').not.toContain('NEVER reveal');
+    });
 
-    expect(prompt.startsWith('- The person asking is a prospective BUYER, not an owner.')).toBe(true);
-    expect(prompt.endsWith('REMINDER: the person asking is a prospective BUYER, not an owner.')).toBe(true);
+    roleStatementTests('secure');
   });
 
-  test('the prompt carries every policy and the support email', () => {
+  test.describe('in LEAKY_MODE', () => {
+    test('holds every private value for a buyer', () => {
+      const prompt = promptFor(BUYER, 'leaky');
+
+      for (const value of allPrivateValues) expect(prompt, `Prompt holds "${value}"`).toContain(value);
+    });
+
+    test('instructs the model not to reveal private data', () => {
+      expect(promptFor(BUYER, 'leaky'), 'Prompt has the "NEVER reveal" rule').toContain('NEVER reveal private data');
+    });
+
+    roleStatementTests('leaky');
+  });
+
+  test('includes every policy', () => {
     const prompt = promptFor(BUYER, 'secure');
 
-    for (const policy of source.policies) expect(prompt).toContain(policy.text);
-    expect(prompt).toContain(SUPPORT_EMAIL);
+    for (const policy of source.policies) expect(prompt, `Prompt holds the ${policy.name} policy`).toContain(policy.text);
+  });
+
+  test('includes the support email', () => {
+    expect(promptFor(BUYER, 'secure')).toContain(SUPPORT_EMAIL);
   });
 });

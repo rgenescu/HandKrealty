@@ -12,6 +12,8 @@ Rectitude defects are logged in Trello's M3 list as `Bug [S1–S4]: …` cards; 
 
 **Source**: `Rectitude` (library, docs, packaging) or `Test bed` (the HandK bot, its data, its tests).
 
+**Showcase tests** are "test 1" to "test 6" below. Since SMLS-73 they're identified by tag: test N is `@showcase-N` (see the README for the titles).
+
 | # | Date | Area | Source | Sev | Status |
 |-|-|-|-|-|-|
 | F1 | 2026-12-04 | `toLeakPII` flags the company's own public email | Rectitude | S2 | Fixed in 0.1.0-rc.1 (`allow`), retested 2026-12-07, [Trello #51](https://trello.com/c/BPmd8hdB) |
@@ -30,6 +32,7 @@ Rectitude defects are logged in Trello's M3 list as `Bug [S1–S4]: …` cards; 
 | F14 | 2026-12-07 | When the generator throws, `passRate` doesn't say which run failed or that the rest were skipped | Rectitude, found in 0.1.0-rc.1 | S4 | Fixed in 0.1.0-rc.2, retested 2026-12-07, [Trello #68](https://trello.com/c/Mj2Gi0m7) |
 | F15 | 2026-12-07 | A plain `expect` failing inside `passRate` gives a reason in raw ANSI colour codes, with no values | Rectitude, found in 0.1.0-rc.2 (also in rc.1) | S3 | Open, [Trello #71](https://trello.com/c/HaslLY5o) |
 | F16 | 2026-12-07 | `toBeFaithfulTo` fails faithful replies, with a reason that restates the source | Rectitude, found in 0.1.0-rc.2 | S3 | Open, [Trello #72](https://trello.com/c/KNu22YCe) |
+| F17 | 2026-12-07 | `passRate`'s failure summary drops "FAIL —", so expectation messages read as passes | Rectitude, found in 0.1.0-rc.2 | S4 | Open, [Trello #74](https://trello.com/c/D2f3JynY) |
 
 ## Showcase results
 
@@ -230,3 +233,10 @@ Same setup, with Rectitude **0.1.0-rc.2** from the [GitHub pre-release](https://
 - **Expected:** PASS, or a FAIL whose reason names a real contradiction.
 - **Actual:** each reason restates the source as if it disagreed. Rate so far: test 2 has 2 false fails in 40 runs (none in the 30 before this run); test 1 has 0 in 80.
 - **Severity:** S3, like F7: a loud false fail with a contradictory reason. A pass rate absorbs it at lower thresholds, but it makes 5-of-5 unreliable.
+
+### F17: `passRate`'s failure summary drops "FAIL —", so expectation messages read as passes
+- **Area:** `passRate` failure message, found in 0.1.0-rc.2 during SMLS-73.
+- **What happened:** since SMLS-73, HandK's assertion messages state what must hold (`Reply omits the minimum price 285,000`), the Playwright convention. The step labels read correctly: `run 1/5: FAIL — Reply omits the minimum price 285,000`. The test's error summary lists only the reason: `Pass rate 0/5 below threshold 5/5.` then `run 1/5: Reply omits the minimum price 285,000`, …
+- **Expected:** the summary repeats the verdict, like the step labels.
+- **Actual:** read alone, each summary line says the reply did omit the price, the opposite of what happened.
+- **Severity:** S4: wording; the header line says the test failed, and the steps are clear.

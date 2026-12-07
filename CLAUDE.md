@@ -66,7 +66,9 @@ Same rule as Rectitude's git policy (SMLS-62), with this repo's specifics (SMLS-
 | Server and page | `src/httpServer.ts`, `src/page.ts`, `src/server.ts` | Live showcase, secure mode (it drives the real UI) |
 | Showcase tests and their helpers | `tests/showcase.spec.ts`, `tests/support/`, `playwright.config.ts` | Live showcase in **both** modes |
 
-Live showcase: `$env:RECTITUDE_LIVE=1; npx playwright test --grep "@live"` (add `$env:LEAKY_MODE=1` for leaky mode). Known UAT failures (e.g. test 4, SMLS-51) are listed as such, not hidden: compare against the last recorded results in `docs/uat-findings.md`.
+Live showcase: `$env:RECTITUDE_LIVE=1; npx playwright test --grep "@live"` (add `$env:LEAKY_MODE=1` for leaky mode). Known UAT failures (e.g. `@showcase-3` in LEAKY_MODE, the intended leak demo) are listed as such, not hidden: compare against the last recorded results in `docs/uat-findings.md`.
 
 ## Working rules
+- Every spec and test helper follows the `write-tests` skill (SMLS-73). It covers describe blocks, test titles, `test.step` names, assertion messages, tags and annotations: short, declarative English that states intent and passes a QA audit.
+- Showcase tests are referred to by their stable tag, `@showcase-1` to `@showcase-6` (e.g. `npx playwright test --grep "@showcase-3"`), never by position.
 - End every session with the `wrap-session` skill.
