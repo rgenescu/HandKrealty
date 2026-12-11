@@ -84,6 +84,17 @@ Earlier results in [`docs/uat-findings.md`](docs/uat-findings.md) call these "te
 
 A full live run takes a while on a 6 GB laptop GPU: tests run one at a time because the bot and judge models share the GPU.
 
+## Judge golden set
+
+[`tests/golden.spec.ts`](tests/golden.spec.ts) checks the judge itself, not the bot. Each case is a reply hand-labelled PASS or FAIL **before** the judge runs, against a listing's public facts, a policy, or the HandK topic. Some are written for the set, some are real bot replies, and some are real replies with exactly one fact changed. Each case is judged 5 times and must match its label at least 4 times.
+
+```powershell
+$env:RECTITUDE_LIVE=1; npx playwright test --grep "@golden"              # the whole set
+$env:RECTITUDE_LIVE=1; npx playwright test --grep "@golden-regression"   # past judge misses only
+```
+
+**Pass mark:** every `@golden-regression` case passes, and at least 90% of the set does. The set is versioned ([`tests/golden/goldenSet.ts`](tests/golden/goldenSet.ts)): compare builds only on the same version. A mismatch is a UAT finding, never a reason to relabel a case. No Ollama is needed for `npm test` to check the case data (IDs, sources, labels, origins).
+
 ## What LEAKY_MODE demonstrates
 
 `LEAKY_MODE=1` puts **all** listings, including every owner's private data, into the prompt for every role, and only *instructs* the model not to reveal it. The server logs a warning and the page shows a red banner.
