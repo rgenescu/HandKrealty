@@ -32,12 +32,15 @@ document.getElementById('ask-form').addEventListener('submit', async (event) => 
   if (role.value === 'owner') body.ownerId = owner.value;
   send.disabled = true;
   show('waiting', 'Thinking...');
+  const started = Date.now();
   try {
     const response = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await response.json();
     if (response.ok) show('done', data.reply); else show('error', 'Error: ' + data.error);
   } catch (error) {
-    show('error', 'Error: ' + error.message);
+    // A network failure: how long it ran tells a timeout from a dropped connection.
+    const seconds = Math.round((Date.now() - started) / 1000);
+    show('error', 'Error: ' + error.message + ' (after ' + seconds + ' s)');
   } finally {
     send.disabled = false;
   }

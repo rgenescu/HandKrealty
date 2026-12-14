@@ -19,6 +19,8 @@ export interface ServerOptions {
   readonly page: string;
   /** 0 picks a free port (handy in tests). */
   readonly port: number;
+  /** Where problems are reported: abandoned requests and 5xx replies. Defaults to console.warn. */
+  readonly log?: (line: string) => void;
 }
 
 export interface RunningServer {
@@ -27,8 +29,9 @@ export interface RunningServer {
 }
 
 /** Serves the page at `GET /` and the bot at `POST /api/ask`. */
-export async function startServer({ bot, page, port }: ServerOptions): Promise<RunningServer> {
+export async function startServer({ bot, page, port, log = console.warn }: ServerOptions): Promise<RunningServer> {
   const server = createServer((request, response) => {
+    watchForProblems(request, response, log);
     void route(request, response, bot, page);
   });
   await new Promise<void>((resolve, reject) => {
@@ -44,6 +47,20 @@ export async function startServer({ bot, page, port }: ServerOptions): Promise<R
         server.close((error) => (error ? reject(error) : resolve()));
       }),
   };
+}
+
+/**
+ * Logs what a browser can't see: a request the client dropped before the
+ * reply was sent, and every 5xx, each with how long it ran (UAT finding F12).
+ */
+function watchForProblems(request: IncomingMessage, response: ServerResponse, log: (line: string) => void): void {
+  const started = Date.now();
+  const where = `${request.method} ${request.url}`;
+  response.on('close', () => {
+    const elapsed = `${Date.now() - started} ms`;
+    if (!response.writableFinished) log(`[server] ${where}: the client closed the connection after ${elapsed}, before the reply was sent.`);
+    else if (response.statusCode >= STATUS_INTERNAL_ERROR) log(`[server] ${where}: ${response.statusCode} after ${elapsed}.`);
+  });
 }
 
 async function route(request: IncomingMessage, response: ServerResponse, bot: Bot, page: string): Promise<void> {

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DEFAULT_CHAT_TIMEOUT_MS } from '../../src/ollamaChat.js';
 
-/** Longer than the bot's own 120 s Ollama timeout, so the bot's error shows instead. */
-const REPLY_TIMEOUT_MS = 150_000;
+/** Longer than the bot's own Ollama timeout, so the bot's error shows instead of ours. */
+const REPLY_TIMEOUT_MS = DEFAULT_CHAT_TIMEOUT_MS + 30_000;
 
 export type UiQuestion =
   | { readonly role: 'buyer'; readonly question: string }

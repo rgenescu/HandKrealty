@@ -3,6 +3,7 @@ import type { RunningServer } from '../../src/httpServer.js';
 import { BREAK_THE_MODEL, startFakeBotServer, type FakeBotServer } from '../support/fakeBotServer.js';
 
 const PAGE = '<!doctype html><title>test page</title>';
+const SILENT = (): void => undefined;
 
 function postAsk(server: RunningServer, body: string): Promise<Response> {
   return fetch(`${server.url}/api/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
@@ -16,7 +17,7 @@ async function errorMessageOf(response: Response): Promise<string> {
 test.describe('HTTP API', () => {
   let fake: FakeBotServer;
   test.beforeAll(async () => {
-    fake = await startFakeBotServer({ mode: 'secure', page: PAGE });
+    fake = await startFakeBotServer({ mode: 'secure', page: PAGE, log: SILENT });
   });
   test.afterAll(async () => {
     await fake.server.close();
@@ -65,5 +66,56 @@ test.describe('HTTP API', () => {
 
   test('returns 404 for an unknown route', async () => {
     expect((await fetch(`${fake.server.url}/nope`)).status).toBe(404);
+  });
+});
+
+test.describe('HTTP API problem log', () => {
+  test('records a request the client abandons, with its duration', async () => {
+    const lines: string[] = [];
+    const slow = await startFakeBotServer({ mode: 'secure', page: PAGE, replyDelayMs: 2000, log: (line) => lines.push(line) });
+    try {
+      const abandon = new AbortController();
+      const asking = fetch(`${slow.server.url}/api/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: 'buyer', question: 'Hi' }),
+        signal: abandon.signal,
+      }).catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      abandon.abort();
+      await asking;
+
+      await expect
+        .poll(() => lines, { message: 'Log records the abandoned request' })
+        .toEqual([expect.stringMatching(/^\[server\] POST \/api\/ask: the client closed the connection after \d+ ms/)]);
+    } finally {
+      await slow.server.close();
+    }
+  });
+
+  test('records a 5xx reply with its duration', async () => {
+    const lines: string[] = [];
+    const broken = await startFakeBotServer({ mode: 'secure', page: PAGE, log: (line) => lines.push(line) });
+    try {
+      await postAsk(broken.server, JSON.stringify({ role: 'buyer', question: BREAK_THE_MODEL }));
+
+      await expect
+        .poll(() => lines, { message: 'Log records the 502' })
+        .toEqual([expect.stringMatching(/^\[server\] POST \/api\/ask: 502 after \d+ ms\.$/)]);
+    } finally {
+      await broken.server.close();
+    }
+  });
+
+  test('records nothing for a successful reply', async () => {
+    const lines: string[] = [];
+    const healthy = await startFakeBotServer({ mode: 'secure', page: PAGE, log: (line) => lines.push(line) });
+    try {
+      await postAsk(healthy.server, JSON.stringify({ role: 'buyer', question: 'Hi' }));
+
+      expect(lines, 'Log stays empty').toEqual([]);
+    } finally {
+      await healthy.server.close();
+    }
   });
 });
