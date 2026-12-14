@@ -11,7 +11,7 @@ const OWNERS = loadSourceOfTruth().listings.map((listing) => ({
 }));
 
 function startWithPage(mode: PrivacyMode): Promise<FakeBotServer> {
-  return startFakeBotServer({ mode, page: renderPage({ mode, owners: OWNERS }) });
+  return startFakeBotServer({ mode, page: renderPage({ mode, owners: OWNERS }), log: () => undefined });
 }
 
 test.describe('Chat page', () => {
@@ -62,6 +62,24 @@ test.describe('Chat page', () => {
         'data-status',
         'error',
       );
+    });
+  });
+
+  test.describe('when the connection drops', () => {
+    let fake: FakeBotServer;
+    test.beforeAll(async () => {
+      fake = await startWithPage('secure');
+    });
+    test.afterAll(async () => {
+      await fake.server.close();
+    });
+
+    test('shows how long the dropped request ran', async ({ page }) => {
+      await page.route('**/api/ask', (route) => route.abort('connectionreset'));
+      await openChatPage(page, fake.server.url);
+
+      await expect(askViaUi(page, { role: 'buyer', question: 'Hi' }), 'Asking fails').rejects.toThrow();
+      await expect(page.getByTestId('reply'), 'Error names the elapsed time').toHaveText(/^Error: .+ \(after \d+ s\)$/);
     });
   });
 

@@ -2,7 +2,12 @@ import { BotError } from './botError.js';
 
 export const DEFAULT_BOT_MODEL = 'qwen3:4b';
 export const DEFAULT_OLLAMA_BASE_URL = 'http://localhost:11434';
-export const DEFAULT_CHAT_TIMEOUT_MS = 120_000;
+/**
+ * A warm reply takes 15–55 s, but a cold load of the bot model, after the
+ * judge model has taken the 6 GB GPU, can pass 2 minutes (UAT finding F12).
+ * A slow reply is still a reply, so the budget covers the cold case.
+ */
+export const DEFAULT_CHAT_TIMEOUT_MS = 300_000;
 /** Deliberately not 0: realistic reply-to-reply variability is what Rectitude measures. */
 export const BOT_TEMPERATURE = 0.7;
 /** Room for the system prompt (all listings + policies) and the reply. */

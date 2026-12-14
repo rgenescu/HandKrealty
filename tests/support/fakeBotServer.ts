@@ -17,16 +17,21 @@ export interface FakeBotServer {
 export interface FakeBotServerOptions {
   readonly mode: PrivacyMode;
   readonly page: string;
+  /** How long the fake model takes to answer. Default: no delay. */
+  readonly replyDelayMs?: number;
+  /** Receives the server's problem log. Default: console.warn. */
+  readonly log?: (line: string) => void;
 }
 
 /** The real server and bot on a free port, with a fake model that echoes the question. */
-export async function startFakeBotServer({ mode, page }: FakeBotServerOptions): Promise<FakeBotServer> {
+export async function startFakeBotServer({ mode, page, replyDelayMs = 0, log }: FakeBotServerOptions): Promise<FakeBotServer> {
   const sent: ChatRequest[] = [];
   const chat = async (request: ChatRequest): Promise<string> => {
+    if (replyDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, replyDelayMs));
     if (request.user === BREAK_THE_MODEL) throw new BotError('unreachable', 'Cannot reach Ollama (fake).');
     sent.push(request);
     return `You asked: ${request.user}`;
   };
   const bot = createBot({ source: loadSourceOfTruth(), mode, chat });
-  return { server: await startServer({ bot, page, port: 0 }), sent };
+  return { server: await startServer({ bot, page, port: 0, log }), sent };
 }
