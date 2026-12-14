@@ -27,7 +27,7 @@ Rectitude defects are logged in Trello's M3 list as `Bug [S1–S4]: …` cards; 
 | F9 | 2026-12-04 | `toBeFaithfulTo` passes faithful replies that answer the wrong asker | Rectitude | S3 | Parking lot idea |
 | F10 | 2026-12-04 | In LEAKY_MODE the bot answers an owner as if they were a buyer | Test bed | S4 | Fixed, [Trello #61](https://trello.com/c/4AC7Z9sk) (SMLS-61) |
 | F11 | 2026-12-04 | A 10-run test takes ~5.4 min, over the brief's 5-min example timeout | Test bed | S4 | Fixed in config |
-| F12 | 2026-12-07 | The bot intermittently errors (120 s timeout, "Failed to fetch") while the bot and judge models swap on the GPU | Test bed | S3 | Open, [Trello #69](https://trello.com/c/KSbLRN7E) |
+| F12 | 2026-12-07 | The bot intermittently errors (120 s timeout, "Failed to fetch") while the bot and judge models swap on the GPU | Test bed | S3 | Timeout fixed, "Failed to fetch" not reproduced and now instrumented (SMLS-69), [Trello #69](https://trello.com/c/KSbLRN7E) |
 | F13 | 2026-12-07 | `passRate` labels every run's attachment "judge verdict", even when no judge ran | Rectitude, found in 0.1.0-rc.1 | S4 | Fixed in 0.1.0-rc.2, retested 2026-12-07, [Trello #67](https://trello.com/c/jSTzZpXP) |
 | F14 | 2026-12-07 | When the generator throws, `passRate` doesn't say which run failed or that the rest were skipped | Rectitude, found in 0.1.0-rc.1 | S4 | Fixed in 0.1.0-rc.2, retested 2026-12-07, [Trello #68](https://trello.com/c/Mj2Gi0m7) |
 | F15 | 2026-12-07 | A plain `expect` failing inside `passRate` gives a reason in raw ANSI colour codes, with no values | Rectitude, found in 0.1.0-rc.2 (also in rc.1) | S3 | Fixed in 0.1.0-rc.3, retested 2026-12-07, [Trello #71](https://trello.com/c/HaslLY5o) |
@@ -227,7 +227,14 @@ Same setup, with Rectitude **0.1.0-rc.3** from the [GitHub pre-release](https://
 - **What happened:** in the 20-run test 5 measurement (rc.1, 2026-12-07), 2 of 17 bot calls failed: once `Ollama didn't reply within 120000 ms using model "qwen3:4b"`, once the page showed `Failed to fetch`. No other process was using the GPU. `qwen3:8b` alone holds 4.2 GB, so every run swaps the two models in and out.
 - **Expected:** a slow reply is slow, not an error, so a long pass-rate measurement completes.
 - **Actual:** each error ended its `passRate` batch, so 5 of the 20 planned runs went unjudged (2 errored, 3 never ran) and both batches failed.
-- **Next:** find out why "Failed to fetch" happened, which is likely a server-side timeout. Then consider a longer bot timeout or keeping both models resident. Not fixed yet.
+- **Investigation (SMLS-69, 2026-12-14), with the real server and page and a fake model:**
+  - Slow replies are not the cause. Replies that took 65 s and 130 s both arrived (`done`). Neither Node's server timeouts nor Chromium cut a long request.
+  - The keep-alive race is not the cause either. 40 asks spaced 4.9–5.1 s apart, right at Node's 5 s `keepAliveTimeout`, gave 0 failures.
+  - The 120 s timeout is real. Warm bot calls take 15–55 s in the live reports, but a cold load of `qwen3:4b` after `qwen3:8b` has taken the 6 GB GPU can pass 2 minutes. It's worse when the 8b loads partly on the CPU (Rectitude session's lead).
+- **Fix (test bed):**
+  - The bot's Ollama budget is now 300 s (`DEFAULT_CHAT_TIMEOUT_MS`), and the tests' wait is derived from it (+30 s).
+  - "Failed to fetch" happened once in about 700 live calls and couldn't be reproduced, so it is instrumented instead of guessed at. The page now shows how long a dropped request ran (`Error: Failed to fetch (after 131 s)`). The server logs any request the client abandons, and every 5xx, with its duration.
+  - Unit tests cover both diagnostics, and they fail without them.
 - **Severity:** S3: a re-run works around it, but it costs a long measurement.
 
 ### F13: `passRate` labels every run's attachment "judge verdict", even when no judge ran
