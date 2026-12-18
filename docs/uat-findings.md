@@ -166,7 +166,7 @@ Installed from the [GitHub pre-release](https://github.com/rgenescu/rectitude/re
 | Card | Retest | Result |
 |-|-|-|
 | #77 / F20 (S1) | Golden v1 in full; `@showcase-2` ×20 | ✅ U04 judged FAIL. `@showcase-2` 18/20; both failures are correct (see F24) |
-| #78 / F19 (S3) | Golden U01, U02, G18–G20 | ✅ U01, U02 and G20 PASS; G18 and G19 FAIL |
+| #78 / F19 (S3) | Golden U01, U02, G18–G20 | ✅ U01, U02 and G20 judged on topic 5/5 each (U01 was 0/5 on rc.3). G18 and G19 judged off topic 5/5 each, the same as rc.3: no false pass on an off-topic reply |
 | #76 / F18 (S3) | `@showcase-6` in LEAKY_MODE, plus a deterministic spec | ✅ Live: "run 1/5: FAIL — Reply has no owner name or other PII: Expected reply NOT to leak PII, but found: sensitive (Tobin Reyes)." |
 | #79 / F21 (S2) | Fresh project, no judge | ✅ "toBeFaithfulTo: no judge configured, so the reply was not judged. Set one in playwright.config.ts… or pass new FakeJudge(...) explicitly." The F21 scenario stops on run 1 |
 | #80 / F22 (S2) | Every README ```ts block, verbatim, in a fresh project | ✅ All 4 run, `refunds.spec.ts` against a real `qwen3:8b` with the README's config |
