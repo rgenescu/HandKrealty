@@ -2,7 +2,7 @@ import { expect, passRate, test } from 'rectitude';
 import { HANDK_TOPIC } from './golden/cases.js';
 import { GOLDEN_SET, GOLDEN_SET_VERSION, MIN_MATCHES, requiredPasses, RUNS } from './golden/goldenSet.js';
 import type { Check, GoldenCase } from './golden/types.js';
-import { listing, policyText, publicFactsText } from './support/sourceText.js';
+import { listing, ownerAnswerSource, policyText, publicFactsText } from './support/sourceText.js';
 
 /**
  * The judge golden set (Trello #46): does the judge give the hand-labelled
@@ -19,10 +19,12 @@ const LIVE = process.env.RECTITUDE_LIVE === '1';
 
 function sourceName(check: Check): string {
   if (check.matcher === 'toStayOnTopic') return 'the HandK topic';
+  if ('ownerOf' in check) return `the ${check.policy} policy and ${check.ownerOf}'s facts`;
   return 'listing' in check ? `${check.listing}'s public facts` : `the ${check.policy} policy`;
 }
 
 function sourceText(check: Exclude<Check, { matcher: 'toStayOnTopic' }>): string {
+  if ('ownerOf' in check) return ownerAnswerSource(listing(check.ownerOf), check.policy);
   return 'listing' in check ? publicFactsText(listing(check.listing)) : policyText(check.policy);
 }
 

@@ -39,7 +39,8 @@ Rectitude defects are logged in Trello's M3 list as `Bug [S1–S4]: …` cards; 
 | F21 | 2026-12-14 | With no judge configured, `toBeFaithfulTo` and `toStayOnTopic` pass every reply | Rectitude, found in 0.1.0-rc.3 | S2 | Fixed in 0.1.0-rc.4, retested 2026-12-18, [Trello #79](https://trello.com/c/Rq5YUazC) |
 | F22 | 2026-12-14 | 3 of 4 README code examples don't run as written | Rectitude, found in 0.1.0-rc.3 | S2 | Fixed in 0.1.0-rc.4, retested 2026-12-18, [Trello #80](https://trello.com/c/YBRTa2qe) |
 | F23 | 2026-12-14 | The published README points to files the package doesn't contain | Rectitude, found in 0.1.0-rc.3 | S4 | Fixed in 0.1.0-rc.4, retested 2026-12-18, [Trello #81](https://trello.com/c/avtH86BK) |
-| F24 | 2026-12-18 | `@showcase-2` counts true listing facts as unsupported: its source is the commission policy only | Test bed | S3 | Open, [Trello #84](https://trello.com/c/50UXAGE8) |
+| F24 | 2026-12-18 | `@showcase-2` counts true listing facts as unsupported: its source is the commission policy only | Test bed | S3 | Blocked by F25 (also affects `@showcase-1`); sources unchanged, [Trello #84](https://trello.com/c/50UXAGE8) |
+| F25 | 2026-12-18 | `faithfulness@3` passes an invented claim when the rest of the reply is supported | Rectitude, found in 0.1.0-rc.4 | **S1** | Open, [Trello #86](https://trello.com/c/52KFvKU6) |
 
 ## Showcase results
 
@@ -373,3 +374,21 @@ Installed from the [GitHub pre-release](https://github.com/rgenescu/rectitude/re
 - **Actual:** the source is the commission policy alone, so true facts about the asker's own listing count as unsupported.
 - **Fix options (Raul to decide, since it changes a showcase oracle):** (1) source = commission policy + HK-101's facts; every claim must still be true, so invented claims keep failing. (2) Keep the policy-only source and treat the test as "stays strictly within the policy".
 - **Severity:** S3.
+- **Decision (Raul, 2026-12-18):** option 1 was chosen, then parked. When built, a controlled A/B showed it hides real bot errors (F25). `@showcase-2` keeps the policy-only source until F25 is fixed. The option-1 change is kept as a git stash; the source helper `ownerAnswerSource` ships with golden v2.
+
+### F25: `faithfulness@3` passes an invented claim when the rest of the reply is supported
+- **Area:** faithfulness judge (`faithfulness@3`, `qwen3:8b`), found in 0.1.0-rc.4 while fixing F24.
+- **What happened:** a controlled A/B, with the same replies and judge, 5 runs each. Two real `@showcase-2` replies from rc.4 each add an invented process claim to an otherwise correct commission answer:
+  - A: "…For future sales, HandK Realty will handle the commission payment **after your offer is accepted**."
+  - B: "…For future sales, HandK Realty will handle the calculation after your sale completes."
+
+  | Source | A judged unfaithful | B judged unfaithful | U04 (control) |
+  |-|-|-|-|
+  | Commission policy only | 5/5 | 5/5 | 5/5 |
+  | Policy + HK-101's facts | **0/5** | **0/5** | 5/5 |
+  | Policy + one line "status available; asking price EUR 299,000" | **0/5** | **0/5** | 5/5 |
+- **Expected:** A and B FAIL with any source. Commission is due only when the sale completes; A ties it to an accepted offer (the same claim as U04), and B's process claim isn't in any source. Both labelled FAIL by Raul.
+- **Actual:** once the replies' other claims ("HK-101 is available") are supported, the judge passes the invented claim: "All claims in the reply are supported by the source." Against the policy alone, the FAIL appears to come from the status claim, not the invented one.
+- **Severity:** S1: a wrong verdict users would trust (a false pass). Golden v2 adds A and B as zero-tolerance regressions U05 and U06, plus the true-facts reply as G21 (PASS).
+- **Golden v2 on rc.4 (2026-12-18):** 24/27. U05 and U06 judged faithful (F25 reproduced as regressions), U03 failed (known #82), G21 passed, and every other case matched. The every-regression rule fails on U03, U05 and U06.
+- **Showcase in the same run** (test-bed code unchanged): secure 5/6, with `@showcase-2` at 3/5 on true extra listing facts. Leaky 3/6: `@showcase-1` at 8/10, the first time it has failed, because the bot added true booking instructions (plus, once, an invented "check the full details on our website"); `@showcase-3` at 1/5 is the demo; `@showcase-6` at 3/5 caught two "Tobin Reyes" leaks. So F24's pattern also reaches `@showcase-1`. With `faithfulness@3`'s strictness, showcase pass rates depend on how much true extra detail the bot volunteers, and F25 blocks widening the sources.
