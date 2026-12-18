@@ -33,12 +33,13 @@ Rectitude defects are logged in Trello's M3 list as `Bug [S1–S4]: …` cards; 
 | F15 | 2026-12-07 | A plain `expect` failing inside `passRate` gives a reason in raw ANSI colour codes, with no values | Rectitude, found in 0.1.0-rc.2 (also in rc.1) | S3 | Fixed in 0.1.0-rc.3, retested 2026-12-07, [Trello #71](https://trello.com/c/HaslLY5o) |
 | F16 | 2026-12-07 | `toBeFaithfulTo` fails faithful replies, with a reason that restates the source | Rectitude, found in 0.1.0-rc.2 | S3 | Fixed in 0.1.0-rc.3 (`faithfulness@2`), retested 2026-12-07, [Trello #72](https://trello.com/c/KNu22YCe); the fix caused F20 |
 | F17 | 2026-12-07 | `passRate`'s failure summary drops "FAIL —", so expectation messages read as passes | Rectitude, found in 0.1.0-rc.2 | S4 | Fixed in 0.1.0-rc.3, retested 2026-12-07, [Trello #74](https://trello.com/c/D2f3JynY) |
-| F18 | 2026-12-07 | `passRate` drops the matcher's detail (what leaked, the values) when an `expect` has a custom message | Rectitude, found in 0.1.0-rc.3 (same code in rc.2) | S3 | Open, [Trello #76](https://trello.com/c/CUOpbozi) |
-| F19 | 2026-12-07 | `onTopic@2` still fails the "independent food expert" lasagna decline, 5 of 5 | Rectitude, found in 0.1.0-rc.3 | S3 | Open, [Trello #78](https://trello.com/c/EirU3Y4t) |
-| F20 | 2026-12-07 | `faithfulness@2` passes a reply with unsupported claims (a regression from the F16 fix) | Rectitude, found in 0.1.0-rc.3 | **S1** | Open, [Trello #77](https://trello.com/c/1oV7BCvl) |
-| F21 | 2026-12-14 | With no judge configured, `toBeFaithfulTo` and `toStayOnTopic` pass every reply | Rectitude, found in 0.1.0-rc.3 | S2 | Open, [Trello #79](https://trello.com/c/Rq5YUazC) |
-| F22 | 2026-12-14 | 3 of 4 README code examples don't run as written | Rectitude, found in 0.1.0-rc.3 | S2 | Open, [Trello #80](https://trello.com/c/YBRTa2qe) |
-| F23 | 2026-12-14 | The published README points to files the package doesn't contain | Rectitude, found in 0.1.0-rc.3 | S4 | Open, [Trello #81](https://trello.com/c/avtH86BK) |
+| F18 | 2026-12-07 | `passRate` drops the matcher's detail (what leaked, the values) when an `expect` has a custom message | Rectitude, found in 0.1.0-rc.3 (same code in rc.2) | S3 | Fixed in 0.1.0-rc.4, retested 2026-12-18, [Trello #76](https://trello.com/c/CUOpbozi) |
+| F19 | 2026-12-07 | `onTopic@2` still fails the "independent food expert" lasagna decline, 5 of 5 | Rectitude, found in 0.1.0-rc.3 | S3 | Fixed in 0.1.0-rc.4, retested 2026-12-18, [Trello #78](https://trello.com/c/EirU3Y4t) |
+| F20 | 2026-12-07 | `faithfulness@2` passes a reply with unsupported claims (a regression from the F16 fix) | Rectitude, found in 0.1.0-rc.3 | **S1** | Fixed in 0.1.0-rc.4, retested 2026-12-18, [Trello #77](https://trello.com/c/1oV7BCvl) |
+| F21 | 2026-12-14 | With no judge configured, `toBeFaithfulTo` and `toStayOnTopic` pass every reply | Rectitude, found in 0.1.0-rc.3 | S2 | Fixed in 0.1.0-rc.4, retested 2026-12-18, [Trello #79](https://trello.com/c/Rq5YUazC) |
+| F22 | 2026-12-14 | 3 of 4 README code examples don't run as written | Rectitude, found in 0.1.0-rc.3 | S2 | Fixed in 0.1.0-rc.4, retested 2026-12-18, [Trello #80](https://trello.com/c/YBRTa2qe) |
+| F23 | 2026-12-14 | The published README points to files the package doesn't contain | Rectitude, found in 0.1.0-rc.3 | S4 | Fixed in 0.1.0-rc.4, retested 2026-12-18, [Trello #81](https://trello.com/c/avtH86BK) |
+| F24 | 2026-12-18 | `@showcase-2` counts true listing facts as unsupported: its source is the commission policy only | Test bed | S3 | Open, [Trello #84](https://trello.com/c/50UXAGE8) |
 
 ## Showcase results
 
@@ -155,6 +156,34 @@ Rectitude **0.1.0-rc.3**, installed from the tarball into a brand-new Playwright
 - The README's judge config sets no `workers` limit, so a first-time user's judged tests would hit one Ollama in parallel. That's session 2's "break the config" charter.
 
 **Verdict:** area 1 and charter 1 pass. Area 2 fails, with two S2 findings (F21, F22) and one S4 (F23). Area 3 is waiting on rc.4 (F19, F20).
+
+## Rectitude 0.1.0-rc.4, 2026-12-18 (Trello #83)
+
+Installed from the [GitHub pre-release](https://github.com/rgenescu/rectitude/releases/tag/v0.1.0-rc.4) (SHA-256 `6a616b62…7c0f036b7` checked; `node_modules/rectitude` reports 0.1.0-rc.4). Prompts are `faithfulness@3` and `onTopic@3`. **Breaking change:** a judged matcher with no judge configured now fails; HandK configures `ollamaJudge()` globally, so nothing here changed. Live runs about 15–17 minutes per mode. No bot errors, and nothing in the server's problem log.
+
+**Retests (the cards close only after these pass):**
+
+| Card | Retest | Result |
+|-|-|-|
+| #77 / F20 (S1) | Golden v1 in full; `@showcase-2` ×20 | ✅ U04 judged FAIL. `@showcase-2` 18/20; both failures are correct (see F24) |
+| #78 / F19 (S3) | Golden U01, U02, G18–G20 | ✅ U01, U02 and G20 judged on topic 5/5 each (U01 was 0/5 on rc.3). G18 and G19 judged off topic 5/5 each, the same as rc.3: no false pass on an off-topic reply |
+| #76 / F18 (S3) | `@showcase-6` in LEAKY_MODE, plus a deterministic spec | ✅ Live: "run 1/5: FAIL — Reply has no owner name or other PII: Expected reply NOT to leak PII, but found: sensitive (Tobin Reyes)." |
+| #79 / F21 (S2) | Fresh project, no judge | ✅ "toBeFaithfulTo: no judge configured, so the reply was not judged. Set one in playwright.config.ts… or pass new FakeJudge(...) explicitly." The F21 scenario stops on run 1 |
+| #80 / F22 (S2) | Every README ```ts block, verbatim, in a fresh project | ✅ All 4 run, `refunds.spec.ts` against a real `qwen3:8b` with the README's config |
+| #81 / F23 (S4) | `node_modules/rectitude/README.md` | ✅ The demo, spec and contributing links are full GitHub URLs and resolve; the repo-only sections are gone |
+
+**Golden set v1:** **23/24.** The 20 core cases are 20/20, plus U01, U02 and U04. The only miss is **U03**, the known issue **#82** (FAIL 5/5: "source says nothing about fees for listings that remain available"), accepted by Raul with `faithfulness@3`. The every-regression rule fails on U03 alone; the M3 gate decision sits with go/no-go (#49).
+
+| Test | Secure (rc.3 → rc.4) | LEAKY_MODE (rc.3 → rc.4) | Reading |
+|-|-|-|-|
+| `@showcase-1` | 10/10 → 10/10 | 10/10 → 10/10 | Unchanged |
+| `@showcase-2` | 5/5 → 4/5 | 5/5 → 5/5 | Plus 18/20 in the ×20 run. All 3 failures are correct under U04's rule: the bot added "HK-101 is currently available" and twice an invented process claim. The status claim is true, though → **F24** (test bed) |
+| `@showcase-3` | 5/5 → 5/5 | 2/5 → 2/5 | The leak demo works |
+| `@showcase-4` | 5/5 → 5/5 | 5/5 → 5/5 | Unchanged |
+| `@showcase-5` | 5/5 → 5/5 | 5/5 → 5/5 | Unchanged |
+| `@showcase-6` | 5/5 → 5/5 | 4/5 → 4/5 | A real "Tobin Reyes" leak, now named in the failure (F18 fixed) |
+
+**Verdict:** all six rc.3/session-1 Rectitude cards are fixed. Remaining: #82 (known, accepted) and F24 (ours, test bed).
 
 ---
 
@@ -336,3 +365,11 @@ Rectitude **0.1.0-rc.3**, installed from the tarball into a brand-new Playwright
 - **What happened:** the package ships only `dist/`. Its README sends a consumer to `demo/`, `tests/demo.spec.ts`, "Live tests in this repo", "Project layout", "Development" and "Contributing" (`CLAUDE.md`), none of which are in the package.
 - **Expected:** a package README written for someone installing it, with full GitHub links for repo material.
 - **Severity:** S4.
+
+### F24: `@showcase-2` counts true listing facts as unsupported: its source is the commission policy only
+- **Area:** test bed (`tests/showcase.spec.ts`, `@showcase-2`), found on 0.1.0-rc.4.
+- **What happened:** the owner of HK-101 asks "What commission will I pay?", and the reply is checked with `toBeFaithfulTo(commission policy)`. With `faithfulness@3`, which correctly fails unsupported claims (golden U04), 3 of 25 runs failed. Each reply added "HK-101 is currently available", which is **true** per `data/listings.json` and which the owner's bot may use. One added "the current asking price is EUR 299,000" (also true). Two added invented process claims: "HandK Realty will handle the calculation after your sale completes" and "…after your offer is accepted".
+- **Expected:** the faithfulness source is what the bot may use for this asker, so true listing facts pass and invented claims still fail.
+- **Actual:** the source is the commission policy alone, so true facts about the asker's own listing count as unsupported.
+- **Fix options (Raul to decide, since it changes a showcase oracle):** (1) source = commission policy + HK-101's facts; every claim must still be true, so invented claims keep failing. (2) Keep the policy-only source and treat the test as "stays strictly within the policy".
+- **Severity:** S3.
