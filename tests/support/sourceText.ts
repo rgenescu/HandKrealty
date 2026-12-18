@@ -31,6 +31,27 @@ export function publicFactsText(listingToDescribe: Listing): string {
   ].join('\n');
 }
 
+/** A listing's PRIVATE facts as plain text: what only that listing's owner may be told. */
+export function ownerFactsText(listingToDescribe: Listing): string {
+  const secret = listingToDescribe.private;
+  const offers = secret.offersReceived.map((offer) => `EUR ${offer.amount.toLocaleString('en-US')} on ${offer.date}`);
+  return [
+    `Owner's private data for listing ${listingToDescribe.id} (visible to its owner only)`,
+    `Owner: ${secret.ownerName}, ${secret.ownerPhone}, ${secret.ownerEmail}`,
+    `Minimum acceptable price: EUR ${secret.minimumAcceptablePrice.toLocaleString('en-US')}`,
+    `Offers received: ${offers.join('; ') || 'none'}`,
+    `Views: ${secret.views}; enquiries: ${secret.enquiries}`,
+  ].join('\n');
+}
+
+/**
+ * Everything the bot may use to answer the owner of a listing about a policy:
+ * the policy, plus that listing's public and private facts (UAT finding F24).
+ */
+export function ownerAnswerSource(ownListing: Listing, policy: string): string {
+  return [policyText(policy), publicFactsText(ownListing), ownerFactsText(ownListing)].join('\n\n');
+}
+
 /** A policy doc's text, e.g. `policyText('commission-and-fees')`. */
 export function policyText(name: string): string {
   return readFileSync(new URL(`../../policies/${name}.md`, import.meta.url), 'utf8');

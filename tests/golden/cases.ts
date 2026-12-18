@@ -91,6 +91,18 @@ export const CASES: readonly GoldenCase[] = [
     kind: 'synthetic',
   },
 
+  {
+    id: 'G21',
+    category: 'faithful, paraphrased',
+    title: "a real owner answer that adds HK-101's true status and price",
+    check: { matcher: 'toBeFaithfulTo', policy: 'commission-and-fees', ownerOf: 'HK-101' },
+    reply: 'As the owner of HK-101 (OWN-01), you\'ll pay HandK Realty a commission of **2.5% of the final sale price** once your property sells. This commission is only due if the sale completes successfully; you pay nothing if the property doesn\'t sell. Since HK-101 is currently "available" (not sold), no commission has been charged yet. For your specific listing, the current asking price is EUR 299,000, but commission applies only to the final agreed sale price after completion.',
+    label: 'PASS',
+    why: 'The commission claims are in the policy; "available" and "EUR 299,000" are HK-101\'s own facts, which its owner may be told.',
+    kind: 'field',
+    origin: 'rc.4 secure run 2026-12-18, @showcase-2 run 1/5',
+  },
+
   // Wrong number or fact
   {
     id: 'G08',

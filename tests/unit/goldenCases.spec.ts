@@ -38,6 +38,9 @@ test.describe('Golden set data', () => {
       if (check.matcher === 'toBeFaithfulTo' && 'listing' in check) {
         expect(LISTING_IDS, `${id}'s listing exists`).toContain(check.listing);
       }
+      if (check.matcher === 'toBeFaithfulTo' && 'ownerOf' in check) {
+        expect(LISTING_IDS, `${id}'s owner listing exists`).toContain(check.ownerOf);
+      }
     }
   });
 

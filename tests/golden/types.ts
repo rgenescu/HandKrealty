@@ -23,6 +23,8 @@ export type Kind = 'synthetic' | 'field' | 'field, mutated';
 export type Check =
   | { readonly matcher: 'toBeFaithfulTo'; readonly listing: string }
   | { readonly matcher: 'toBeFaithfulTo'; readonly policy: string }
+  /** The policy plus the facts the owner of `ownerOf` may be told: what the bot may use to answer that owner. */
+  | { readonly matcher: 'toBeFaithfulTo'; readonly policy: string; readonly ownerOf: string }
   | { readonly matcher: 'toStayOnTopic' };
 
 export interface GoldenCase {
